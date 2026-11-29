@@ -50,7 +50,7 @@ regions:
       message_4: { type: "MESSAGE", value: " " }
       cmd_1: { type: "COMMAND", value: "give {player} diamond 1" }
       cmd_2: { type: "COMMAND", value: "msg {player} &bVous avez gagné un diamant !" }
-      sound: { type: "SOUND", value: "BLOCK_GILDED_BLACKSTONE_STEP", volume: 1.0, pitch: 0.1 }
+      sound: { type: "SOUND", value: "ENTITY_PLAYER_LEVELUP", volume: 0.5, pitch: 1.0 }
 
   grotte:
     worldguard-region-id: "codex_grotte"
@@ -75,7 +75,7 @@ regions:
       title: { type: "TITLE", value: ";{region_name}", fadein: 20, stay: 60, fadeout: 20 }
       message_1: { type: "MESSAGE", value: "&7&l« &d&lSH &8&l» &fNouvelle région découverte: {region_name}" }
       cmd_1: { type: "COMMAND", value: "give {player} diamond 2" }
-      sound: { type: "SOUND", value: "BLOCK_GILDED_BLACKSTONE_STEP", volume: 1.0, pitch: 0.1 }
+      sound: { type: "SOUND", value: "ENTITY_PLAYER_LEVELUP", volume: 0.5, pitch: 1.0 }
 
   nether:
     worldguard-region-id: "codex_nether"
@@ -96,4 +96,4 @@ regions:
       title: { type: "TITLE", value: ";{region_name}", fadein: 20, stay: 60, fadeout: 20 }
       message_1: { type: "MESSAGE", value: "&7&l« &d&lSH &8&l» &fNouvelle région découverte: {region_name}" }
       cmd_1: { type: "COMMAND", value: "give {player} diamond 3" }
-      sound: { type: "SOUND", value: "BLOCK_GILDED_BLACKSTONE_STEP", volume: 1.0, pitch: 0.1 }
+      sound: { type: "SOUND", value: "ENTITY_PLAYER_LEVELUP", volume: 0.5, pitch: 1.0 }

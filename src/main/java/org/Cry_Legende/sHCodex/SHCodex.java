@@ -171,6 +171,13 @@ public class SHCodex extends JavaPlugin {
         return configManager;
     }
 
+    /** Joue au joueur un son de la section « sons » de config.yml. */
+    public void son(Player joueur, String cle) {
+        if (configManager != null) {
+            Sons.joue(joueur, configManager.getRawConfig(), cle);
+        }
+    }
+
     public MenuManager getMenuManager() {
         return menuManager;
     }

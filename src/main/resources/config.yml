@@ -41,6 +41,20 @@ teleportation:
     - PLUGIN
   rayon: 0.5
 
+# Sons (charte des sons SkyHand). Chaque son : son (nom Bukkit ou clé du jeu), volume, pitch. Vide ou « none » = pas de son.
+# Ouvrir le menu par la commande ne fait aucun bruit. Le son d'une première découverte est dans les récompenses de chaque région (regions.yml).
+sons:
+  # changer de page du menu, bouton Retour, fermer le menu
+  navigation:
+    son: "ITEM_BOOK_PAGE_TURN"
+    volume: 0.8
+    pitch: 1.0
+  # /codex refusé (permission, monde où le codex est fermé)
+  refus:
+    son: "ENTITY_VILLAGER_NO"
+    volume: 0.6
+    pitch: 1.0
+
 messages:
   no-permission: "&8&l« &f&lSH &8&l» &fCommande inconnue, essayer autre chose"
   reload: "&7&l« &a&lSH &8&l» &7Configuration de &aSHCodex &7rechargée &aavec succès"

@@ -38,10 +38,12 @@ public class CodexCommand implements CommandExecutor, TabCompleter {
             Player player = (Player) sender;
             if (!player.hasPermission("shcodex.use")) {
                 player.sendMessage(plugin.getConfigManager().getNoPermissionMessage());
+                plugin.son(player, "refus");
                 return true;
             }
             if (plugin.getConfigManager().getBlacklistedWorlds().contains(player.getWorld().getName())) {
                 player.sendMessage(plugin.getConfigManager().getWorldBlacklistedMessage());
+                plugin.son(player, "refus");
                 return true;
             }
             plugin.getMenuManager().openCodexMenu(player, 0);

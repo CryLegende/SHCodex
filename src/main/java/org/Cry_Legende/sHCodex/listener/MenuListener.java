@@ -73,13 +73,17 @@ public class MenuListener implements Listener {
         if (actionString.startsWith("PAGE:")) {
             try {
                 int page = Integer.parseInt(actionString.substring(5));
+                plugin.son(player, "navigation");
                 plugin.getMenuManager().openCodexMenu(player, page);
             } catch (NumberFormatException e) {
                 plugin.getLogger().warning("Invalid page number in menu action: " + actionString + " for player " + player.getName());
             }
         } else if (actionString.equalsIgnoreCase("CLOSE")) {
+            plugin.son(player, "navigation");
             player.closeInventory();
         } else if (actionString.startsWith("COMMAND:")) {
+            // bouton du menu (retour...) : il ouvre un autre menu
+            plugin.son(player, "navigation");
             String command = actionString.substring(8);
             command = command.replace("{player}", player.getName());
 
