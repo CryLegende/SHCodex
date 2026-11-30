@@ -56,11 +56,11 @@ Avec **SHNetwork** installé (et `reseau.actif: true`, valeur par défaut), les 
 - le nombre de joueurs par région (`{total_discovered}` du menu) se compte dans cette même table au lieu de `stats.yml`, puis il est gardé en mémoire et relu en base après chaque changement (message du bus SHNetwork aux autres serveurs) et toutes les 30 secondes ;
 - à la connexion, une fois que l'autre serveur a fini de sauvegarder le joueur, ses régions sont lues en base (la lecture commence à la pré-connexion, sans la bloquer ; en attendant, ses déplacements ne découvrent rien) ;
 - chaque découverte est écrite en base tout de suite, ligne par ligne (`INSERT IGNORE` : deux serveurs ne comptent jamais deux fois la même région), avant que le joueur ne puisse changer de serveur ;
-- `/codex` et les placeholders `%shcodex_...%` montrent donc les mêmes données sur tous les serveurs, et il n'y a plus besoin de fermer `/codex` sur les îles avec `blacklist-worlds` ;
+- `/codex` et les placeholders `%shcodex_...%` montrent donc les mêmes données sur tous les serveurs, et il n'y a pas besoin de fermer `/codex` sur les îles avec `blacklist-worlds` ;
 - `/codex admin <joueur> list|unlock|lock` : un joueur connecté sur un autre serveur reçoit `unlock` et `lock` là où se trouve sa mémoire, `list` lit la base ; un joueur hors ligne est lu et modifié directement en base (il est retrouvé par ce serveur ou par `reseau.table-premieres-connexions`) ;
-- `/codex import` copie une fois `playerdata/<uuid>.yml` dans la base (rien n'est écrasé : on peut le relancer). `playerdata/` et `stats.yml` ne sont plus ni lus ni écrits en mode réseau.
+- `/codex import` copie une fois `playerdata/<uuid>.yml` dans la base (rien n'est écrasé : on peut le relancer). `playerdata/` et `stats.yml` ne sont ni lus ni écrits en mode réseau.
 
-Sans SHNetwork, ou avec `reseau.actif: false`, ou sans les clés `reseau` dans la configuration, le plugin se comporte comme avant : `playerdata/` et `stats.yml`. Si la base est injoignable au démarrage, il reste en mode local. Les tables se créent toutes seules, ou à la main avec `sql/schema.sql`.
+Sans SHNetwork, ou avec `reseau.actif: false`, ou sans les clés `reseau` dans la configuration, le plugin reste en mode local : `playerdata/` et `stats.yml`. Si la base est injoignable au démarrage, il reste en mode local. Les tables se créent toutes seules, ou à la main avec `sql/schema.sql`.
 
 ## Permissions
 
@@ -69,6 +69,7 @@ Sans SHNetwork, ou avec `reseau.actif: false`, ou sans les clés `reseau` dans l
 | `shcodex.use` | Permet d'utiliser la commande /codex pour ouvrir le menu. | `true` |
 | `shcodex.admin` | Permet d'utiliser les commandes d'administration du Codex (ex: /codex reload). | `op` |
 | `shcodex.discover.*` | Permet de découvrir toutes les régions du Codex. | `true` |
+| `shcodex.teleportation.libre` | Téléportation sur un joueur jamais refusée, même vers une zone pas encore découverte. | `op` |
 
 ## Configuration
 
