@@ -5,6 +5,7 @@ import org.Cry_Legende.sHCodex.SHCodex;
 import org.Cry_Legende.sHCodex.config.RegionConfig;
 import org.Cry_Legende.sHCodex.network.NetworkCodex;
 import org.bukkit.Bukkit;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -57,7 +58,17 @@ public class CodexCommand implements CommandExecutor, TabCompleter {
                     sender.sendMessage(plugin.getConfigManager().getNoPermissionMessage());
                     return true;
                 }
-                plugin.getConfigManager().reloadConfigs();
+                try {
+                    plugin.getConfigManager().reloadConfigs();
+                } catch (InvalidConfigurationException e) {
+                    // fichier invalide : l'ancienne configuration reste active
+                    String erreur = String.valueOf(e.getMessage());
+                    int fin = erreur.indexOf('\n');
+                    sender.sendMessage(plugin.getConfigManager().message("reload-error",
+                            "&7&l« &c&lSH &8&l» &7Rien n'a changé, fichier invalide : &c{error}")
+                        .replace("{error}", fin < 0 ? erreur : erreur.substring(0, fin)));
+                    return true;
+                }
                 plugin.getStatsManager().loadStats(); // Recharger aussi les stats
                 sender.sendMessage(plugin.getConfigManager().getReloadMessage());
                 return true;

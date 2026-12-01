@@ -1,18 +1,18 @@
 package org.Cry_Legende.sHCodex.config;
 
+import org.Cry_Legende.sHCodex.FichierConfig;
+import org.Cry_Legende.sHCodex.NomsJeu;
 import org.Cry_Legende.sHCodex.SHCodex;
 import org.Cry_Legende.sHCodex.util.ChatUtil;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
-import org.bukkit.Registry;
 import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -60,47 +60,79 @@ public class ConfigManager {
 
     public ConfigManager(SHCodex plugin) {
         this.plugin = plugin;
-        loadConfigs();
-    }
-
-    public void loadConfigs() {
         configFile = new File(plugin.getDataFolder(), "config.yml");
         regionsFile = new File(plugin.getDataFolder(), "regions.yml");
         menuFile = new File(plugin.getDataFolder(), "menu.yml");
+        // au démarrage, un fichier illisible est lu vide (erreur dans la console) : le plugin démarre quand même
+        appliquer(lireOuVide("config.yml", configFile), lireOuVide("regions.yml", regionsFile), lireOuVide("menu.yml", menuFile));
+    }
 
-        if (!configFile.exists()) {
-            plugin.saveResource("config.yml", false);
-        }
-        if (!regionsFile.exists()) {
-            plugin.saveResource("regions.yml", false);
-        }
-        if (!menuFile.exists()) {
-            plugin.saveResource("menu.yml", false);
-        }
+    /**
+     * Relit config.yml, regions.yml et menu.yml. Si l'un des trois n'est pas du YAML valide, rien ne change et
+     * l'exception nomme le fichier.
+     */
+    public void loadConfigs() throws InvalidConfigurationException {
+        YamlConfiguration c = lire("config.yml", configFile);
+        YamlConfiguration r = lire("regions.yml", regionsFile);
+        YamlConfiguration m = lire("menu.yml", menuFile);
+        appliquer(c, r, m);
+    }
 
-        config = YamlConfiguration.loadConfiguration(configFile);
-        regionsConfig = YamlConfiguration.loadConfiguration(regionsFile);
-        menuConfig = YamlConfiguration.loadConfiguration(menuFile);
+    /**
+     * config.yml est complété des options nouvelles du jar (la liste des mondes du serveur reste la sienne) ;
+     * regions.yml et menu.yml sont du contenu, lus tels quels.
+     */
+    private YamlConfiguration lire(String nom, File fichier) throws InvalidConfigurationException {
+        if (!fichier.exists()) {
+            plugin.saveResource(nom, false);
+        }
+        try {
+            if (fichier == configFile) {
+                return FichierConfig.charger(plugin, nom, "blacklist-worlds");
+            }
+            YamlConfiguration y = new YamlConfiguration();
+            y.load(fichier);
+            return y;
+        } catch (IOException e) {
+            throw new InvalidConfigurationException(nom + " : " + e.getMessage(), e);
+        } catch (InvalidConfigurationException e) {
+            throw fichier == configFile ? e : new InvalidConfigurationException(nom + " : " + e.getMessage(), e);
+        }
+    }
+
+    private YamlConfiguration lireOuVide(String nom, File fichier) {
+        try {
+            return lire(nom, fichier);
+        } catch (InvalidConfigurationException e) {
+            plugin.getLogger().severe("Fichier illisible, lu vide : " + e.getMessage());
+            return new YamlConfiguration();
+        }
+    }
+
+    private void appliquer(YamlConfiguration c, YamlConfiguration r, YamlConfiguration m) {
+        config = c;
+        regionsConfig = r;
+        menuConfig = m;
 
         // Charger les valeurs de config.yml
         String prefix = ChatUtil.colorize(config.getString("messages.prefix", ""));
         blacklistedWorlds = config.getStringList("blacklist-worlds");
-        noPermissionMessage = prefix + ChatUtil.colorize(config.getString("messages.no-permission", "&cYou don't have permission."));
-        reloadMessage = prefix + ChatUtil.colorize(config.getString("messages.reload", "&aSHCodex reloaded successfully!"));
-        playerOnlyMessage = prefix + ChatUtil.colorize(config.getString("messages.player-only", "&cThis command can only be run by a player."));
-        worldBlacklistedMessage = prefix + ChatUtil.colorize(config.getString("messages.world-blacklisted", "&cYou cannot open the Codex in this world."));
+        noPermissionMessage = prefix + ChatUtil.colorize(texte("messages.no-permission", "&cYou don't have permission."));
+        reloadMessage = prefix + ChatUtil.colorize(texte("messages.reload", "&aSHCodex reloaded successfully!"));
+        playerOnlyMessage = prefix + ChatUtil.colorize(texte("messages.player-only", "&cThis command can only be run by a player."));
+        worldBlacklistedMessage = prefix + ChatUtil.colorize(texte("messages.world-blacklisted", "&cYou cannot open the Codex in this world."));
 
         // Charger les messages admin
-        adminUsageMessage = prefix + ChatUtil.colorize(config.getString("messages.admin.usage", "&cUsage: /codex admin <player> <list|unlock|lock> [region_id]"));
-        adminPlayerNotFoundMessage = prefix + ChatUtil.colorize(config.getString("messages.admin.player-not-found", "&cPlayer '{player}' not found."));
-        adminRegionNotFoundMessage = prefix + ChatUtil.colorize(config.getString("messages.admin.region-not-found", "&cRegion '{region_id}' not found."));
-        adminAlreadyUnlockedMessage = prefix + ChatUtil.colorize(config.getString("messages.admin.already-unlocked", "&e{player} has already unlocked {region_name}."));
-        adminUnlockSuccessMessage = prefix + ChatUtil.colorize(config.getString("messages.admin.unlock-success", "&aUnlocked {region_name} for {player}."));
-        adminNotYetUnlockedMessage = prefix + ChatUtil.colorize(config.getString("messages.admin.not-yet-unlocked", "&e{player} has not unlocked {region_name} yet."));
-        adminLockSuccessMessage = prefix + ChatUtil.colorize(config.getString("messages.admin.lock-success", "&cLocked {region_name} for {player}."));
-        adminListHeader = ChatUtil.colorize(config.getString("messages.admin.list-header", "&6--- {player}'s Codex ({discovered}/{total}) ---"));
-        adminListFormatDiscovered = ChatUtil.colorize(config.getString("messages.admin.list-format-discovered", "&e✔ {region_name}"));
-        adminListFormatUndiscovered = ChatUtil.colorize(config.getString("messages.admin.list-format-undiscovered", "&c✖ {region_name}"));
+        adminUsageMessage = prefix + ChatUtil.colorize(texte("messages.admin.usage", "&cUsage: /codex admin <player> <list|unlock|lock> [region_id]"));
+        adminPlayerNotFoundMessage = prefix + ChatUtil.colorize(texte("messages.admin.player-not-found", "&cPlayer '{player}' not found."));
+        adminRegionNotFoundMessage = prefix + ChatUtil.colorize(texte("messages.admin.region-not-found", "&cRegion '{region_id}' not found."));
+        adminAlreadyUnlockedMessage = prefix + ChatUtil.colorize(texte("messages.admin.already-unlocked", "&e{player} has already unlocked {region_name}."));
+        adminUnlockSuccessMessage = prefix + ChatUtil.colorize(texte("messages.admin.unlock-success", "&aUnlocked {region_name} for {player}."));
+        adminNotYetUnlockedMessage = prefix + ChatUtil.colorize(texte("messages.admin.not-yet-unlocked", "&e{player} has not unlocked {region_name} yet."));
+        adminLockSuccessMessage = prefix + ChatUtil.colorize(texte("messages.admin.lock-success", "&cLocked {region_name} for {player}."));
+        adminListHeader = ChatUtil.colorize(texte("messages.admin.list-header", "&6--- {player}'s Codex ({discovered}/{total}) ---"));
+        adminListFormatDiscovered = ChatUtil.colorize(texte("messages.admin.list-format-discovered", "&e✔ {region_name}"));
+        adminListFormatUndiscovered = ChatUtil.colorize(texte("messages.admin.list-format-undiscovered", "&c✖ {region_name}"));
 
         // Charger les régions
         loadRegionConfigs();
@@ -236,8 +268,14 @@ public class ConfigManager {
         }
     }
 
-    public void reloadConfigs() {
+    public void reloadConfigs() throws InvalidConfigurationException {
         loadConfigs();
+    }
+
+    /** Texte de config.yml, sinon celui du jar, sinon {@code defaut} (fichier lu vide). */
+    private String texte(String chemin, String defaut) {
+        String t = config.getString(chemin);
+        return t != null ? t : defaut;
     }
 
     /** config.yml tel que lu au dernier chargement (section reseau du mode réseau). */
@@ -251,13 +289,18 @@ public class ConfigManager {
      */
     public String adminMessage(String key, String defaultValue) {
         String prefix = ChatUtil.colorize(config.getString("messages.prefix", ""));
-        return prefix + ChatUtil.colorize(config.getString("messages.admin." + key, defaultValue));
+        return prefix + ChatUtil.colorize(texte("messages.admin." + key, defaultValue));
     }
 
     /** Message de la section messages, avec le préfixe ; la valeur par défaut sert quand la clé manque. */
     public String message(String key, String defaultValue) {
         String prefix = ChatUtil.colorize(config.getString("messages.prefix", ""));
-        return prefix + ChatUtil.colorize(config.getString("messages." + key, defaultValue));
+        return prefix + ChatUtil.colorize(texte("messages." + key, defaultValue));
+    }
+
+    /** Texte de la section messages, sans préfixe (nom d'objet, mot glissé dans un texte). */
+    public String rawMessage(String key, String defaultValue) {
+        return ChatUtil.colorize(texte("messages." + key, defaultValue));
     }
 
     // Getters
@@ -280,22 +323,11 @@ public class ConfigManager {
 
     /**
      * Son lu en config : ancien nom (ENTITY_PLAYER_LEVELUP) ou clé (minecraft:entity.player.levelup).
-     * Sound.valueOf est marqué pour suppression en 26.x.
      *
-     * @return le son, ou null s'il est inconnu
+     * @return le son, ou null s'il est inconnu (l'appelant écrit l'avertissement)
      */
     public static Sound sound(String raw) {
-        if (raw == null || raw.isBlank()) return null;
-        String s = raw.trim();
-        if (s.indexOf(':') >= 0 || s.indexOf('.') >= 0) {
-            NamespacedKey key = NamespacedKey.fromString(s.toLowerCase(Locale.ROOT));
-            return key == null ? null : Registry.SOUND_EVENT.get(key);
-        }
-        try {
-            return (Sound) Sound.class.getField(s.toUpperCase(Locale.ROOT)).get(null);
-        } catch (ReflectiveOperationException | ClassCastException e) {
-            return null;
-        }
+        return NomsJeu.son(raw, null, null);
     }
 
     public String getMenuTitle() {

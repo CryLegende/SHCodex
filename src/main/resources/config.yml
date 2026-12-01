@@ -58,11 +58,21 @@ sons:
 messages:
   no-permission: "&8&l« &f&lSH &8&l» &fCommande inconnue, essayer autre chose"
   reload: "&7&l« &a&lSH &8&l» &7Configuration de &aSHCodex &7rechargée &aavec succès"
+  # /codex reload avec un fichier invalide : rien n'a changé. {error} = le fichier et l'erreur.
+  reload-error: "&7&l« &c&lSH &8&l» &7Rien n'a changé, fichier invalide : &c{error}"
   player-only: "&7&l« &c&lSH &8&l» &7Cette commande ne peut être exécutée que par un joueur."
   world-blacklisted: "&7&l« &c&lSH &8&l» &7Vous ne pouvez pas ouvrir le &cCodex&7 dans ce monde"
   # Téléportation refusée vers une zone pas encore découverte : au voyageur, puis au joueur sur qui il arrivait
   teleportation-voyageur: "&7&l« &c&lSH &8&l» &7Ce lieu du &c/codex&7 n'est pas encore découvert, il faut le rejoindre &cà pied&7."
   teleportation-hote: "&7&l« &c&lSH &8&l» &c{player} &7n'a pas encore découvert ce lieu du &c/codex&7, emmenez-le &cà pied&7."
+  # Menu : données du joueur pas encore chargées, aucune case pour les régions dans menu.yml
+  player-data-missing: "&cErreur: Données du joueur non trouvées."
+  no-region-slots: "&cErreur: Aucun slot défini pour les régions dans menu.yml."
+  # Nom des flèches du menu quand il n'y a pas d'autre page
+  no-next-page: "&7Pas de page suivante"
+  no-previous-page: "&7Pas de page précédente"
+  # {discovery_date} d'une région découverte dont la date n'a pas été notée
+  no-discovery-date: "N/A"
 
   # Messages pour les commandes admin
   admin:

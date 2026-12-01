@@ -51,7 +51,7 @@ public class MenuManager {
     public void openCodexMenu(Player player, int page) {
         PlayerData playerData = plugin.getPlayerDataManager().getPlayerData(player.getUniqueId());
         if (playerData == null) {
-            player.sendMessage(ChatUtil.colorize("&cErreur: Données du joueur non trouvées."));
+            player.sendMessage(plugin.getConfigManager().rawMessage("player-data-missing", "&cErreur: Données du joueur non trouvées."));
             return;
         }
 
@@ -61,7 +61,7 @@ public class MenuManager {
         List<Integer> regionSlots = plugin.getConfigManager().getRegionItemSlots();
         int itemsPerPage = regionSlots.size();
         if (itemsPerPage == 0) {
-            player.sendMessage(ChatUtil.colorize("&cErreur: Aucun slot défini pour les régions dans menu.yml."));
+            player.sendMessage(plugin.getConfigManager().rawMessage("no-region-slots", "&cErreur: Aucun slot défini pour les régions dans menu.yml."));
             return;
         }
 
@@ -96,13 +96,13 @@ public class MenuManager {
                     if (page < totalPages - 1) {
                         builder.addPersistentData(actionKey, PersistentDataType.STRING, "PAGE:" + (page + 1));
                     } else {
-                        builder.setName(ChatUtil.colorize("&7Pas de page suivante"));
+                        builder.setName(plugin.getConfigManager().rawMessage("no-next-page", "&7Pas de page suivante"));
                     }
                 } else if (action.equalsIgnoreCase("PREVIOUS_PAGE")) {
                     if (page > 0) {
                         builder.addPersistentData(actionKey, PersistentDataType.STRING, "PAGE:" + (page - 1));
                     } else {
-                        builder.setName(ChatUtil.colorize("&7Pas de page précédente"));
+                        builder.setName(plugin.getConfigManager().rawMessage("no-previous-page", "&7Pas de page précédente"));
                     }
                 } else {
                     builder.addPersistentData(actionKey, PersistentDataType.STRING, action);
@@ -134,7 +134,7 @@ public class MenuManager {
                     if (discovered) {
                         if (line.contains("{discovery_date}")) {
                             long discoveryTimestamp = playerData.getDiscoveryTimestamp(regionConfig.getId());
-                            line = line.replace("{discovery_date}", discoveryTimestamp > 0 ? dateFormat.format(new Date(discoveryTimestamp)) : "N/A");
+                            line = line.replace("{discovery_date}", discoveryTimestamp > 0 ? dateFormat.format(new Date(discoveryTimestamp)) : plugin.getConfigManager().rawMessage("no-discovery-date", "N/A"));
                         }
                         // --- NOUVEAU ---
                         // Gérer le placeholder pour le nombre total de découvertes
