@@ -17,7 +17,7 @@ import org.jetbrains.annotations.NotNull;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Locale;
 
 public class CodexCommand implements CommandExecutor, TabCompleter {
 
@@ -32,26 +32,10 @@ public class CodexCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
         if (args.length == 0) {
-            if (!(sender instanceof Player)) {
-                sender.sendMessage(plugin.getConfigManager().getPlayerOnlyMessage());
-                return true;
-            }
-            Player player = (Player) sender;
-            if (!player.hasPermission("shcodex.use")) {
-                player.sendMessage(plugin.getConfigManager().getNoPermissionMessage());
-                plugin.son(player, "refus");
-                return true;
-            }
-            if (plugin.getConfigManager().getBlacklistedWorlds().contains(player.getWorld().getName())) {
-                player.sendMessage(plugin.getConfigManager().getWorldBlacklistedMessage());
-                plugin.son(player, "refus");
-                return true;
-            }
-            plugin.getMenuManager().openCodexMenu(player, 0);
-            return true;
+            return openMenu(sender);
         }
 
-        String subCommand = args[0].toLowerCase();
+        String subCommand = args[0].toLowerCase(Locale.ROOT);
         switch (subCommand) {
             case "reload":
                 if (!sender.hasPermission("shcodex.admin")) {
@@ -69,6 +53,9 @@ public class CodexCommand implements CommandExecutor, TabCompleter {
                         .replace("{error}", fin < 0 ? erreur : erreur.substring(0, fin)));
                     return true;
                 }
+                if (plugin.getStatsManager().isSavePending()) {
+                    plugin.getStatsManager().saveStatsNow(); // une découverte récente n'est pas encore écrite : elle ne doit pas être perdue par la relecture
+                }
                 plugin.getStatsManager().loadStats(); // Recharger aussi les stats
                 sender.sendMessage(plugin.getConfigManager().getReloadMessage());
                 return true;
@@ -84,15 +71,29 @@ public class CodexCommand implements CommandExecutor, TabCompleter {
                 // sans la permission : comme toute sous-commande inconnue (le menu)
 
             default:
-                if (sender instanceof Player) {
-                    // Si la sous-commande n'est pas reconnue, on ouvre le menu
-                    Player player = (Player) sender;
-                    plugin.getMenuManager().openCodexMenu(player, 0);
-                } else {
-                    sender.sendMessage(plugin.getConfigManager().getPlayerOnlyMessage());
-                }
-                return true;
+                // sous-commande inconnue : le menu, avec les mêmes contrôles que « /codex »
+                return openMenu(sender);
         }
+    }
+
+    /** « /codex » : le menu, sauf sans la permission ou dans un monde où il est fermé. */
+    private boolean openMenu(CommandSender sender) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(plugin.getConfigManager().getPlayerOnlyMessage());
+            return true;
+        }
+        if (!player.hasPermission("shcodex.use")) {
+            player.sendMessage(plugin.getConfigManager().getNoPermissionMessage());
+            plugin.son(player, "refus");
+            return true;
+        }
+        if (plugin.getConfigManager().getBlacklistedWorlds().contains(player.getWorld().getName())) {
+            player.sendMessage(plugin.getConfigManager().getWorldBlacklistedMessage());
+            plugin.son(player, "refus");
+            return true;
+        }
+        plugin.getMenuManager().openCodexMenu(player, 0);
+        return true;
     }
 
     /** /codex import : copie les découvertes de playerdata/ dans la base du réseau, sans rien écraser. */

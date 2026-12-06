@@ -18,6 +18,7 @@ import org.Cry_Legende.sHCodex.playerdata.PlayerDataManager;
 import org.Cry_Legende.sHCodex.stats.StatsManager;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.permissions.Permission;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -33,7 +34,13 @@ public class SHCodex extends JavaPlugin {
     private StatsManager statsManager;
     private WorldGuard worldGuard;
     // Non nul seulement avec SHNetwork : les régions découvertes sont dans la base partagée
-    private NetworkCodex network;
+    private volatile NetworkCodex network;
+    private SHCodexExpansion expansion;
+    /**
+     * Fil principal du serveur, relevé à l'activation. Avec les ticks de mondes en parallèle (DivineMC), les fils des
+     * mondes sont aussi des fils de tick : Bukkit.isPrimaryThread() y répond vrai, il ne sert donc pas à les distinguer.
+     */
+    private volatile Thread serverThread;
 
     public static StateFlag CODEX_REGION_FLAG;
 
@@ -63,6 +70,8 @@ public class SHCodex extends JavaPlugin {
     @Override
     public void onEnable() {
         instance = this;
+        serverThread = Thread.currentThread();
+        declarePermissions();
 
         if (getServer().getPluginManager().getPlugin("WorldGuard") == null) {
             getLogger().severe("WorldGuard not found! SHCodex will not work.");
@@ -91,7 +100,8 @@ public class SHCodex extends JavaPlugin {
 
         // Intégration avec PlaceholderAPI
         if (getServer().getPluginManager().getPlugin("PlaceholderAPI") != null) {
-            new SHCodexExpansion(this).register();
+            expansion = new SHCodexExpansion(this);
+            expansion.register();
         } else {
             getLogger().warning("PlaceholderAPI not found. Some features might be limited.");
         }
@@ -108,10 +118,30 @@ public class SHCodex extends JavaPlugin {
             playerDataManager.saveAllPlayerData();
         }
         if (statsManager != null) {
-            statsManager.saveStats();
+            statsManager.saveStatsNow();
         }
         if (network != null) {
             network.stop(); // termine les écritures en cours
+        }
+        // « persist » garde l'extension dans PlaceholderAPI : sans ce retrait, un rechargement à chaud laisserait
+        // l'ancienne extension répondre avec les données de l'ancienne instance
+        if (expansion != null && expansion.isRegistered()) {
+            expansion.unregister();
+        }
+    }
+
+    /** Vrai uniquement sur le fil principal du serveur (jamais sur le fil d'un monde ou d'une région). */
+    public boolean onServerThread() {
+        return Thread.currentThread() == serverThread;
+    }
+
+    /** Déclare les permissions de plugin.yml si le serveur ne l'a pas fait (chargement à chaud). */
+    private void declarePermissions() {
+        PluginManager pm = getServer().getPluginManager();
+        for (Permission permission : getPluginMeta().getPermissions()) {
+            if (pm.getPermission(permission.getName()) == null) {
+                pm.addPermission(permission);
+            }
         }
     }
 

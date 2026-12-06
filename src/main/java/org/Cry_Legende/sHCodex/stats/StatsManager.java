@@ -2,6 +2,7 @@ package org.Cry_Legende.sHCodex.stats;
 
 import org.Cry_Legende.sHCodex.SHCodex;
 import org.Cry_Legende.sHCodex.network.NetworkCodex;
+import org.Cry_Legende.sHCodex.util.Fichiers;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -11,14 +12,18 @@ import java.io.File;
 import java.io.IOException;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 
 public class StatsManager {
 
     private final SHCodex plugin;
     private final File statsFile;
-    private FileConfiguration statsConfig;
     private final Map<String, Integer> discoveryCounts = new ConcurrentHashMap<>();
+    // « stats-recalculated » de stats.yml : le comptage initial à partir des fichiers des joueurs a eu lieu
+    private volatile boolean recalculated;
+    // Une écriture de stats.yml est déjà demandée (voir saveStats)
+    private final AtomicBoolean saveQueued = new AtomicBoolean();
     // Non nul seulement avec SHNetwork : les stats se comptent dans la base partagée, stats.yml n'est pas utilisé
     private final NetworkCodex network;
 
@@ -44,27 +49,58 @@ public class StatsManager {
                 plugin.getLogger().log(Level.SEVERE, "Could not create stats.yml", e);
             }
         }
-        statsConfig = YamlConfiguration.loadConfiguration(statsFile);
-        discoveryCounts.clear();
+        FileConfiguration statsConfig = YamlConfiguration.loadConfiguration(statsFile);
+        recalculated = statsConfig.getBoolean("stats-recalculated", false);
+        Map<String, Integer> loaded = new ConcurrentHashMap<>();
         if (statsConfig.isConfigurationSection("discovery-counts")) {
             for (String regionId : statsConfig.getConfigurationSection("discovery-counts").getKeys(false)) {
-                discoveryCounts.put(regionId, statsConfig.getInt("discovery-counts." + regionId));
+                loaded.put(regionId, statsConfig.getInt("discovery-counts." + regionId));
             }
         }
+        // jamais de carte vide en cours de remplacement : les menus et les placeholders la lisent en même temps
+        discoveryCounts.putAll(loaded);
+        discoveryCounts.keySet().retainAll(loaded.keySet());
     }
 
     /**
-     * Sauvegarde les statistiques actuelles dans le fichier stats.yml.
+     * Demande l'écriture de stats.yml : faite quelques secondes plus tard hors du fil de jeu, une seule écriture pour
+     * toutes les découvertes d'intervalle (une découverte se produit sur un fil de monde, jamais d'écriture de
+     * fichier à cet endroit).
      */
     public void saveStats() {
         if (network != null) return; // mode réseau : les stats se comptent en base
-        // Met à jour la config en mémoire avant de sauvegarder pour ne rien écraser
-        statsConfig.set("discovery-counts", null); // Vide l'ancienne section
+        if (!plugin.isEnabled()) {
+            saveStatsNow();
+            return;
+        }
+        if (saveQueued.compareAndSet(false, true)) {
+            Bukkit.getScheduler().runTaskLaterAsynchronously(plugin, () -> {
+                saveQueued.set(false);
+                saveStatsNow();
+            }, 100L);
+        }
+    }
+
+    /** Une écriture est demandée mais pas encore faite. */
+    public boolean isSavePending() {
+        return saveQueued.get();
+    }
+
+    /**
+     * Écrit stats.yml tout de suite (arrêt du plugin, avant une relecture). Le fichier est remplacé d'un coup.
+     */
+    public synchronized void saveStatsNow() {
+        if (network != null) return; // mode réseau : les stats se comptent en base
+        saveQueued.set(false);
+        FileConfiguration out = new YamlConfiguration();
+        if (recalculated) {
+            out.set("stats-recalculated", true);
+        }
         for (Map.Entry<String, Integer> entry : discoveryCounts.entrySet()) {
-            statsConfig.set("discovery-counts." + entry.getKey(), entry.getValue());
+            out.set("discovery-counts." + entry.getKey(), entry.getValue());
         }
         try {
-            statsConfig.save(statsFile);
+            Fichiers.ecrireAtomique(statsFile.toPath(), out.saveToString());
         } catch (IOException e) {
             plugin.getLogger().log(Level.SEVERE, "Could not save stats.yml", e);
         }
@@ -77,7 +113,7 @@ public class StatsManager {
      */
     public boolean hasInitialCalculationBeenDone() {
         if (network != null) return true; // mode réseau : pas de recalcul, la base compte les joueurs de chaque région
-        return statsConfig.getBoolean("stats-recalculated", false);
+        return recalculated;
     }
 
     /**
@@ -118,7 +154,7 @@ public class StatsManager {
                 discoveryCounts.clear();
                 discoveryCounts.putAll(newCounts);
                 markCalculationAsDone();
-                saveStats();
+                saveStatsNow();
                 plugin.getLogger().info("Successfully calculated and saved initial stats for " + discoveryCounts.size() + " regions from " + playerFiles.length + " player files.");
             });
         });
@@ -128,7 +164,7 @@ public class StatsManager {
      * Ajoute la clé 'stats-recalculated: true' au fichier de config.
      */
     private void markCalculationAsDone() {
-        statsConfig.set("stats-recalculated", true);
+        recalculated = true;
     }
 
     /**
@@ -144,14 +180,12 @@ public class StatsManager {
         return discoveryCounts.getOrDefault(regionId, 0);
     }
 
+    /** Atomique : deux joueurs qui découvrent la même région sur deux fils de monde sont comptés tous les deux. */
     public void incrementDiscoveryCount(String regionId) {
-        discoveryCounts.put(regionId, getDiscoveryCount(regionId) + 1);
+        discoveryCounts.merge(regionId, 1, Integer::sum);
     }
 
     public void decrementDiscoveryCount(String regionId) {
-        int currentCount = getDiscoveryCount(regionId);
-        if (currentCount > 0) {
-            discoveryCounts.put(regionId, currentCount - 1);
-        }
+        discoveryCounts.computeIfPresent(regionId, (id, count) -> count > 0 ? count - 1 : count);
     }
 }

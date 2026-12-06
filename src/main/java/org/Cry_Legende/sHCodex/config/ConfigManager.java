@@ -18,13 +18,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.logging.Level;
 import java.util.stream.Collectors;
 
 public class ConfigManager {
 
     private final SHCodex plugin;
-    private FileConfiguration config;
+    // Remplacés d'un coup à chaque lecture (volatile) : les fils de jeu les lisent pendant un rechargement
+    private volatile FileConfiguration config;
     private FileConfiguration regionsConfig;
     private FileConfiguration menuConfig;
 
@@ -32,31 +34,38 @@ public class ConfigManager {
     private File regionsFile;
     private File menuFile;
 
+    /** Réglages de « teleportation » de config.yml, relus une fois par chargement et non à chaque téléportation. */
+    public record Teleportation(boolean bloquerVersJoueur, Set<String> causes, double rayon) {
+    }
+
     // Cached values
-    private List<String> blacklistedWorlds;
+    private volatile List<String> blacklistedWorlds;
+    // Mondes (en minuscules) où au moins une zone du codex existe : ailleurs, un déplacement n'a rien à chercher
+    private volatile Set<String> codexWorlds = Set.of();
+    private volatile Teleportation teleportation = new Teleportation(true, Set.of("PLUGIN"), 0.5);
     // Remplacées en bloc au rechargement (volatile) : PlaceholderAPI peut les lire hors du thread principal
     private volatile Map<String, RegionConfig> regionConfigs = new HashMap<>();
     // Index pour PlayerMoveEvent : id de région WorldGuard en minuscules -> régions du Codex
     private volatile Map<String, List<RegionConfig>> regionsByWorldGuardId = new HashMap<>();
-    private String menuTitle;
-    private int menuSize;
-    private Map<Integer, MenuItemConfig> menuStaticItems = new HashMap<>();
-    private MenuItemConfig menuFillerItem;
-    private List<String> extraUndiscoveredLore = new ArrayList<>();
-    private List<String> extraDiscoveredLore = new ArrayList<>();
-    private List<Integer> regionItemSlots = new ArrayList<>();
+    private volatile String menuTitle;
+    private volatile int menuSize;
+    private volatile Map<Integer, MenuItemConfig> menuStaticItems = new HashMap<>();
+    private volatile MenuItemConfig menuFillerItem;
+    private volatile List<String> extraUndiscoveredLore = new ArrayList<>();
+    private volatile List<String> extraDiscoveredLore = new ArrayList<>();
+    private volatile List<Integer> regionItemSlots = new ArrayList<>();
 
     // Cached messages
-    private String noPermissionMessage;
-    private String reloadMessage;
-    private String playerOnlyMessage;
-    private String worldBlacklistedMessage;
+    private volatile String noPermissionMessage;
+    private volatile String reloadMessage;
+    private volatile String playerOnlyMessage;
+    private volatile String worldBlacklistedMessage;
 
     // Cached admin messages
-    private String adminUsageMessage, adminPlayerNotFoundMessage, adminRegionNotFoundMessage;
-    private String adminAlreadyUnlockedMessage, adminUnlockSuccessMessage;
-    private String adminNotYetUnlockedMessage, adminLockSuccessMessage;
-    private String adminListHeader, adminListFormatDiscovered, adminListFormatUndiscovered;
+    private volatile String adminUsageMessage, adminPlayerNotFoundMessage, adminRegionNotFoundMessage;
+    private volatile String adminAlreadyUnlockedMessage, adminUnlockSuccessMessage;
+    private volatile String adminNotYetUnlockedMessage, adminLockSuccessMessage;
+    private volatile String adminListHeader, adminListFormatDiscovered, adminListFormatUndiscovered;
 
     public ConfigManager(SHCodex plugin) {
         this.plugin = plugin;
@@ -134,6 +143,11 @@ public class ConfigManager {
         adminListFormatDiscovered = ChatUtil.colorize(texte("messages.admin.list-format-discovered", "&e✔ {region_name}"));
         adminListFormatUndiscovered = ChatUtil.colorize(texte("messages.admin.list-format-undiscovered", "&c✖ {region_name}"));
 
+        // Réglages de téléportation (lus à chaque téléportation : jamais relus dans le fichier à ce moment-là)
+        List<String> causes = config.isList("teleportation.causes") ? config.getStringList("teleportation.causes") : List.of("PLUGIN");
+        teleportation = new Teleportation(config.getBoolean("teleportation.bloquer-vers-joueur", true),
+                Set.copyOf(causes), config.getDouble("teleportation.rayon", 0.5));
+
         // Charger les régions
         loadRegionConfigs();
 
@@ -203,6 +217,13 @@ public class ConfigManager {
                 }
             }
         }
+        Set<String> worlds = new java.util.HashSet<>();
+        for (RegionConfig loadedRegion : loaded.values()) {
+            if (loadedRegion.getWorldName() != null) {
+                worlds.add(loadedRegion.getWorldName().toLowerCase(Locale.ROOT));
+            }
+        }
+        codexWorlds = Set.copyOf(worlds);
         regionConfigs = loaded;
         regionsByWorldGuardId = byWorldGuardId;
         plugin.getLogger().info(regionConfigs.size() + " région(s) chargée(s).");
@@ -218,16 +239,16 @@ public class ConfigManager {
     }
 
     private void loadMenuConfig() {
-        menuStaticItems.clear();
-        menuTitle = ChatUtil.colorize(menuConfig.getString("title", "&8Codex Menu - Page {page}/{max_pages}"));
-        menuSize = menuConfig.getInt("size", 54);
-        if (menuSize % 9 != 0 || menuSize < 9 || menuSize > 54) {
+        Map<Integer, MenuItemConfig> staticItems = new HashMap<>();
+        String title = ChatUtil.colorize(menuConfig.getString("title", "&8Codex Menu - Page {page}/{max_pages}"));
+        int size = menuConfig.getInt("size", 54);
+        if (size % 9 != 0 || size < 9 || size > 54) {
             plugin.getLogger().warning("Invalid menu size in menu.yml. Defaulting to 54.");
-            menuSize = 54;
+            size = 54;
         }
 
-        extraUndiscoveredLore = menuConfig.getStringList("region-extra-lore.undiscovered").stream().map(ChatUtil::colorize).collect(Collectors.toList());
-        extraDiscoveredLore = menuConfig.getStringList("region-extra-lore.discovered").stream().map(ChatUtil::colorize).collect(Collectors.toList());
+        List<String> undiscoveredLore = menuConfig.getStringList("region-extra-lore.undiscovered").stream().map(ChatUtil::colorize).collect(Collectors.toList());
+        List<String> discoveredLore = menuConfig.getStringList("region-extra-lore.discovered").stream().map(ChatUtil::colorize).collect(Collectors.toList());
 
         ConfigurationSection itemsSection = menuConfig.getConfigurationSection("static-items");
         if (itemsSection != null) {
@@ -235,7 +256,7 @@ public class ConfigManager {
                 ConfigurationSection itemSec = itemsSection.getConfigurationSection(key);
                 if (itemSec == null) continue;
                 int slot = itemSec.getInt("slot", -1);
-                if (slot < 0 || slot >= menuSize) {
+                if (slot < 0 || slot >= size) {
                     plugin.getLogger().warning("Invalid slot for static item '" + key + "'. Skipping.");
                     continue;
                 }
@@ -243,29 +264,47 @@ public class ConfigManager {
                 String name = ChatUtil.colorize(itemSec.getString("name", " "));
                 List<String> lore = itemSec.getStringList("lore").stream().map(ChatUtil::colorize).collect(Collectors.toList());
                 String action = itemSec.getString("action");
-                menuStaticItems.put(slot, new MenuItemConfig(mat != null ? mat : Material.BARRIER, name, lore, action, null));
+                staticItems.put(slot, new MenuItemConfig(mat != null ? mat : Material.BARRIER, name, lore, action, null));
             }
         }
 
+        MenuItemConfig filler = null;
         ConfigurationSection fillerSec = menuConfig.getConfigurationSection("filler-item");
         if (fillerSec != null && fillerSec.getBoolean("enabled", false)) {
             Material mat = Material.matchMaterial(fillerSec.getString("material", "BLACK_STAINED_GLASS_PANE"));
             String name = ChatUtil.colorize(fillerSec.getString("name", " "));
             List<String> lore = fillerSec.getStringList("lore").stream().map(ChatUtil::colorize).collect(Collectors.toList());
             String action = fillerSec.getString("action");
-            menuFillerItem = new MenuItemConfig(mat != null ? mat : Material.BLACK_STAINED_GLASS_PANE, name, lore, action, null);
-        } else {
-            menuFillerItem = null;
+            filler = new MenuItemConfig(mat != null ? mat : Material.BLACK_STAINED_GLASS_PANE, name, lore, action, null);
         }
 
-        regionItemSlots = menuConfig.getIntegerList("region-item-slots");
-        if (regionItemSlots.isEmpty()) {
-            for (int i = 0; i < menuSize; i++) {
-                if (!menuStaticItems.containsKey(i)) {
-                    regionItemSlots.add(i);
+        List<Integer> slots = new ArrayList<>(menuConfig.getIntegerList("region-item-slots"));
+        if (slots.isEmpty()) {
+            for (int i = 0; i < size; i++) {
+                if (!staticItems.containsKey(i)) {
+                    slots.add(i);
                 }
             }
         }
+
+        // Remplacement d'un coup : un menu qui s'ouvre pendant le rechargement voit l'ancien ou le nouveau, jamais un mélange
+        menuTitle = title;
+        menuSize = size;
+        extraUndiscoveredLore = undiscoveredLore;
+        extraDiscoveredLore = discoveredLore;
+        menuStaticItems = staticItems;
+        menuFillerItem = filler;
+        regionItemSlots = slots;
+    }
+
+    /** Mondes (en minuscules) qui contiennent au moins une zone du codex. */
+    public Set<String> getCodexWorlds() {
+        return codexWorlds;
+    }
+
+    /** Réglages de téléportation vers un joueur. */
+    public Teleportation getTeleportation() {
+        return teleportation;
     }
 
     public void reloadConfigs() throws InvalidConfigurationException {

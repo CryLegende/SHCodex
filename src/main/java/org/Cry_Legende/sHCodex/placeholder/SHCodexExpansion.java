@@ -21,7 +21,7 @@ public class SHCodexExpansion extends PlaceholderExpansion {
 
     @Override
     public @NotNull String getAuthor() {
-        return plugin.getPluginMeta().getAuthors().toString();
+        return String.join(", ", plugin.getPluginMeta().getAuthors());
     }
 
     @Override

@@ -29,10 +29,14 @@ Utilisé sur : **Opale**.
 
 | Commande | Alias | Description | Permission |
 |---|---|---|---|
-| `/codex` | `/shcodex`, `/regions` | Ouvre le menu du Codex ou gère le plugin. | — |
+| `/codex` | `/shcodex`, `/regions` | Ouvre le menu du Codex, sauf dans un monde de `blacklist-worlds` ; une sous-commande inconnue fait de même. | `shcodex.use` |
 | `/codex reload` | | Recharge les fichiers de configuration et les stats. | `shcodex.admin` |
 | `/codex admin <joueur> <list\|unlock\|lock> [région]` | | Voir, débloquer ou reverrouiller les régions d'un joueur. | `shcodex.admin` |
 | `/codex import` | | Mode réseau : copie `playerdata/` dans la base, sans rien écraser. | `shcodex.admin` |
+
+## Données
+
+Chaque découverte est écrite tout de suite dans `playerdata/<uuid>.yml`, par remplacement du fichier (un arrêt brutal pendant l'écriture laisse l'ancien intact, le joueur n'est pas récompensé une seconde fois). `stats.yml` (joueurs par région) est écrit quelques secondes après une découverte, en une fois pour toutes celles de l'intervalle, et à l'arrêt. Les récompenses sont jouées sur le fil principal du serveur ; un déplacement dans un monde qui n'a aucune zone dans `regions.yml` n'interroge pas WorldGuard.
 
 ## Lignes communes du menu
 

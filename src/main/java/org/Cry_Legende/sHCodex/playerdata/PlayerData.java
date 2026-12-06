@@ -23,12 +23,14 @@ public class PlayerData {
         return discoveredRegions.containsKey(regionId);
     }
 
-    public void discoverRegion(String regionId) {
-        discoveredRegions.putIfAbsent(regionId, System.currentTimeMillis());
+    /** @return vrai si la région vient d'être découverte, faux si elle l'était déjà (un seul appelant la gagne) */
+    public boolean discoverRegion(String regionId) {
+        return discoveredRegions.putIfAbsent(regionId, System.currentTimeMillis()) == null;
     }
 
-    public void undiscoverRegion(String regionId) { // Pour des besoins d'admin/debug
-        discoveredRegions.remove(regionId);
+    /** @return vrai si la région était découverte */
+    public boolean undiscoverRegion(String regionId) { // Pour des besoins d'admin/debug
+        return discoveredRegions.remove(regionId) != null;
     }
 
     public Long getDiscoveryTimestamp(String regionId) {

@@ -13,6 +13,8 @@ import org.Cry_Legende.sHCodex.config.RegionConfig;
 import org.Cry_Legende.sHCodex.config.RewardAction;
 import org.Cry_Legende.sHCodex.playerdata.PlayerData;
 import org.Cry_Legende.sHCodex.util.ChatUtil;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Sound;
@@ -23,8 +25,10 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public class PlayerRegionListener implements Listener {
@@ -43,21 +47,22 @@ public class PlayerRegionListener implements Listener {
      */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onTeleport(PlayerTeleportEvent event) {
-        org.bukkit.configuration.file.FileConfiguration config = plugin.getConfigManager().getRawConfig();
-        List<String> causes = config.isList("teleportation.causes")
-                ? config.getStringList("teleportation.causes") : List.of("PLUGIN");
-        if (!config.getBoolean("teleportation.bloquer-vers-joueur", true) || !causes.contains(event.getCause().name())) {
+        ConfigManager cfg = plugin.getConfigManager();
+        ConfigManager.Teleportation settings = cfg.getTeleportation();
+        if (!settings.bloquerVersJoueur() || !settings.causes().contains(event.getCause().name())) {
             return;
         }
         Player player = event.getPlayer();
         Location to = event.getTo();
-        if (to == null || to.getWorld() == null || player.hasPermission("shcodex.teleportation.libre")) {
-            return;
+        if (to == null || to.getWorld() == null || !cfg.getCodexWorlds().contains(to.getWorld().getName().toLowerCase(Locale.ROOT))
+                || player.hasPermission("shcodex.teleportation.libre")) {
+            return; // un monde sans zone du codex (les îles) n'a rien à protéger : pas de recherche de joueur
         }
-        double radius = config.getDouble("teleportation.rayon", 0.5);
+        double radius = settings.rayon();
         double r2 = radius * radius;
         List<Player> hosts = new ArrayList<>();
-        for (Player other : to.getWorld().getPlayers()) {
+        // seuls les joueurs proches du point d'arrivée : pas tous ceux du monde
+        for (Player other : to.getWorld().getNearbyPlayers(to, radius)) {
             if (!other.equals(player) && other.getLocation().distanceSquared(to) <= r2) {
                 hosts.add(other);
             }
@@ -72,7 +77,6 @@ public class PlayerRegionListener implements Listener {
         for (RegionConfig zone : zonesAt(to)) {
             if (!playerData.hasDiscovered(zone.getId()) && canDiscover(player, zone)) {
                 event.setCancelled(true);
-                ConfigManager cfg = plugin.getConfigManager();
                 player.sendMessage(cfg.message("teleportation-voyageur",
                         "&7&l« &c&lSH &8&l» &7Ce lieu du &c/codex&7 n'est pas encore découvert, il faut le rejoindre &cà pied&7."));
                 String host = cfg.message("teleportation-hote",
@@ -107,7 +111,6 @@ public class PlayerRegionListener implements Listener {
     // MONITOR + ignoreCancelled : on lit la position d'arrivée, valable seulement si le déplacement a bien lieu
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerMove(PlayerMoveEvent event) {
-        Player player = event.getPlayer();
         Location from = event.getFrom();
         Location to = event.getTo();
 
@@ -115,14 +118,20 @@ public class PlayerRegionListener implements Listener {
             return; // Le joueur n'a pas changé de bloc
         }
 
+        ConfigManager cfg = plugin.getConfigManager();
+        Player player = event.getPlayer();
+        String worldName = to.getWorld() != null ? to.getWorld().getName() : player.getWorld().getName();
+        if (!cfg.getCodexWorlds().contains(worldName.toLowerCase(Locale.ROOT))) {
+            return; // monde sans zone du codex (les îles, la plupart du temps) : rien à demander à WorldGuard
+        }
 
         PlayerData playerData = plugin.getPlayerDataManager().getPlayerData(player.getUniqueId());
         if (playerData == null) {
             return; // Données pas encore chargées, on ignore
         }
         // Tout est déjà découvert : inutile d'interroger WorldGuard à chaque bloc
-        Map<String, RegionConfig> regionConfigs = plugin.getConfigManager().getRegionConfigs();
-        if (playerData.hasDiscoveredAll(regionConfigs.keySet())) {
+        Map<String, RegionConfig> regionConfigs = cfg.getRegionConfigs();
+        if (playerData.getDiscoveredCount() >= regionConfigs.size() && playerData.hasDiscoveredAll(regionConfigs.keySet())) {
             return;
         }
 
@@ -130,43 +139,46 @@ public class PlayerRegionListener implements Listener {
         RegionQuery query = container.createQuery();
         // Position d'arrivée : pendant l'événement, player.getLocation() est encore le bloc de départ
         ApplicableRegionSet applicableRegions = query.getApplicableRegions(BukkitAdapter.adapt(to));
-        String worldName = to.getWorld() != null ? to.getWorld().getName() : player.getWorld().getName();
 
         for (ProtectedRegion wgRegion : applicableRegions) {
-            for (RegionConfig regionConfig : plugin.getConfigManager().getRegionsByWorldGuardId(wgRegion.getId())) {
+            for (RegionConfig regionConfig : cfg.getRegionsByWorldGuardId(wgRegion.getId())) {
                 String codexRegionId = regionConfig.getId();
 
-                if (worldName.equalsIgnoreCase(regionConfig.getWorldName())) {
+                if (worldName.equalsIgnoreCase(regionConfig.getWorldName())
+                        && !playerData.hasDiscovered(codexRegionId) // le cas courant (zone déjà découverte) ne coûte rien de plus
+                        && (player.hasPermission("shcodex.discover." + codexRegionId) || player.hasPermission("shcodex.discover.*"))
+                        && playerData.discoverRegion(codexRegionId)) { // une seule découverte, même si deux fils s'y trouvent
+                    plugin.getStatsManager().incrementDiscoveryCount(codexRegionId);
+                    plugin.getStatsManager().saveStats();
+                    // Le fichier du joueur suit le compteur : sans cela, un arrêt brutal ferait perdre la
+                    // découverte (récompensée et comptée une seconde fois à la reconnexion)
+                    // (en mode réseau : écrit en base, ligne par ligne, et les autres serveurs sont prévenus)
+                    plugin.getPlayerDataManager().regionDiscovered(player.getUniqueId(), codexRegionId);
 
-                    if (!playerData.hasDiscovered(codexRegionId)) {
-                        if (player.hasPermission("shcodex.discover." + codexRegionId) || player.hasPermission("shcodex.discover.*")) {
-                            // Le joueur découvre la région
-                            playerData.discoverRegion(codexRegionId);
-
-                            // --- NOUVEAU ---
-                            // Incrémenter le compteur global et sauvegarder
-                            plugin.getStatsManager().incrementDiscoveryCount(codexRegionId);
-                            // Il est préférable de sauvegarder périodiquement plutôt qu'à chaque fois,
-                            // mais pour garantir la fraîcheur des données, nous sauvegardons ici.
-                            plugin.getStatsManager().saveStats();
-                            // Le fichier du joueur suit le compteur : sans cela, un arrêt brutal ferait perdre la
-                            // découverte (récompensée et comptée une seconde fois à la reconnexion)
-                            // (en mode réseau : écrit en base, ligne par ligne, et les autres serveurs sont prévenus)
-                            plugin.getPlayerDataManager().regionDiscovered(player.getUniqueId(), codexRegionId);
-
-                            executeRewards(player, regionConfig);
-                        }
-                    }
+                    giveRewards(player, regionConfig);
                 }
             }
         }
     }
 
+    /**
+     * Les récompenses sont jouées sur le fil principal : leurs commandes passent par la console, qui n'est pas faite pour
+     * être appelée depuis le fil d'un monde ou d'une région, et leurs messages gardent leur ordre.
+     */
+    private void giveRewards(Player player, RegionConfig regionConfig) {
+        if (plugin.onServerThread()) {
+            executeRewards(player, regionConfig);
+        } else if (plugin.isEnabled()) {
+            plugin.getServer().getScheduler().runTask(plugin, () -> executeRewards(player, regionConfig));
+        }
+    }
+
     private void executeRewards(Player player, RegionConfig regionConfig) {
+        boolean papi = Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI");
         for (RewardAction action : regionConfig.getRewards()) {
             String value = action.getValue();
 
-            if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            if (papi) {
                 value = PlaceholderAPI.setPlaceholders(player, value);
             }
 
@@ -195,17 +207,20 @@ public class PlayerRegionListener implements Listener {
                     String subtitle = "";
                     if (value.contains(";")) {
                         String[] parts = value.split(";", 2);
-                        title = ChatUtil.colorize(parts[0]);
-                        if (parts.length > 1) {
-                            subtitle = ChatUtil.colorize(parts[1]);
-                        }
+                        title = parts[0];
+                        subtitle = parts[1];
                     } else {
-                        if (action.getType() == RewardAction.ActionType.TITLE) title = ChatUtil.colorize(value);
-                        else subtitle = ChatUtil.colorize(value);
+                        if (action.getType() == RewardAction.ActionType.TITLE) title = value;
+                        else subtitle = value;
                     }
-                    player.sendTitle(title, subtitle, action.getFadeIn(), action.getStay(), action.getFadeOut());
+                    player.showTitle(Title.title(ChatUtil.component(title), ChatUtil.component(subtitle),
+                        Title.Times.times(ticks(action.getFadeIn()), ticks(action.getStay()), ticks(action.getFadeOut()))));
                     break;
             }
         }
+    }
+
+    private static Duration ticks(int ticks) {
+        return Duration.ofMillis(ticks * 50L);
     }
 }

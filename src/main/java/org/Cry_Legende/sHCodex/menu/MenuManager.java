@@ -8,7 +8,6 @@ import org.Cry_Legende.sHCodex.playerdata.PlayerData;
 import org.Cry_Legende.sHCodex.util.ChatUtil;
 import org.Cry_Legende.sHCodex.util.ItemBuilder;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
@@ -17,7 +16,9 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
-import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -26,7 +27,8 @@ public class MenuManager {
     private final SHCodex plugin;
     private final NamespacedKey actionKey;
     private final NamespacedKey regionIdKey;
-    private final SimpleDateFormat dateFormat = new SimpleDateFormat("dd/MM/yyyy HH:mm");
+    // Un menu peut s'ouvrir depuis le fil d'un monde : le formateur doit supporter plusieurs fils (pas SimpleDateFormat)
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ZoneId.systemDefault());
 
     /**
      * Marque l'inventaire du Codex. Remplace la carte joueur -> menu ouvert et la comparaison de titre :
@@ -77,7 +79,7 @@ public class MenuManager {
         }
 
         CodexMenuHolder holder = new CodexMenuHolder();
-        Inventory menu = Bukkit.createInventory(holder, plugin.getConfigManager().getMenuSize(), title);
+        Inventory menu = Bukkit.createInventory(holder, plugin.getConfigManager().getMenuSize(), ChatUtil.component(title));
         holder.inventory = menu;
 
         // Placer les items statiques
@@ -134,7 +136,7 @@ public class MenuManager {
                     if (discovered) {
                         if (line.contains("{discovery_date}")) {
                             long discoveryTimestamp = playerData.getDiscoveryTimestamp(regionConfig.getId());
-                            line = line.replace("{discovery_date}", discoveryTimestamp > 0 ? dateFormat.format(new Date(discoveryTimestamp)) : plugin.getConfigManager().rawMessage("no-discovery-date", "N/A"));
+                            line = line.replace("{discovery_date}", discoveryTimestamp > 0 ? DATE_FORMAT.format(Instant.ofEpochMilli(discoveryTimestamp)) : plugin.getConfigManager().rawMessage("no-discovery-date", "N/A"));
                         }
                         // --- NOUVEAU ---
                         // Gérer le placeholder pour le nombre total de découvertes
@@ -151,7 +153,7 @@ public class MenuManager {
                     // Une ligne faite de placeholders qui ne donnent rien disparaît ; une ligne vide écrite exprès reste.
                     itemLore = itemLore.stream()
                         .map(l -> new String[]{l, PlaceholderAPI.setPlaceholders(player, l)})
-                        .filter(l -> l[0].equals(l[1]) || !ChatColor.stripColor(ChatUtil.colorize(l[1])).isBlank())
+                        .filter(l -> l[0].equals(l[1]) || !ChatUtil.stripColors(ChatUtil.colorize(l[1])).isBlank())
                         .map(l -> l[1])
                         .collect(Collectors.toList());
                 }
