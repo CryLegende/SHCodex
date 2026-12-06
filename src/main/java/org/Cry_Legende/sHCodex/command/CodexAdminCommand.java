@@ -153,14 +153,14 @@ public class CodexAdminCommand {
             return;
         }
 
-        if (playerData.hasDiscovered(regionId)) {
+        // découverte et test d'un seul coup : si le joueur entre dans la zone au même moment, un seul des deux compte
+        if (!playerData.discoverRegion(regionId)) {
             sender.sendMessage(plugin.getConfigManager().getAdminAlreadyUnlockedMessage()
                 .replace("{player}", targetName)
                 .replace("{region_name}", regionConfig.getDisplayName()));
             return;
         }
 
-        playerData.discoverRegion(regionId);
         plugin.getStatsManager().incrementDiscoveryCount(regionId);
         plugin.getPlayerDataManager().regionUnlocked(target.getUniqueId(), regionId); // Sauvegarde immédiate
         plugin.getStatsManager().saveStats(); // Sauvegarde immédiate
@@ -183,14 +183,13 @@ public class CodexAdminCommand {
             return;
         }
 
-        if (!playerData.hasDiscovered(regionId)) {
+        if (!playerData.undiscoverRegion(regionId)) {
             sender.sendMessage(plugin.getConfigManager().getAdminNotYetUnlockedMessage()
                 .replace("{player}", targetName)
                 .replace("{region_name}", regionConfig.getDisplayName()));
             return;
         }
 
-        playerData.undiscoverRegion(regionId);
         plugin.getStatsManager().decrementDiscoveryCount(regionId);
         plugin.getPlayerDataManager().regionLocked(target.getUniqueId(), regionId); // Sauvegarde immédiate
         plugin.getStatsManager().saveStats(); // Sauvegarde immédiate

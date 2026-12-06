@@ -53,10 +53,8 @@ public class CodexCommand implements CommandExecutor, TabCompleter {
                         .replace("{error}", fin < 0 ? erreur : erreur.substring(0, fin)));
                     return true;
                 }
-                if (plugin.getStatsManager().isSavePending()) {
-                    plugin.getStatsManager().saveStatsNow(); // une découverte récente n'est pas encore écrite : elle ne doit pas être perdue par la relecture
-                }
-                plugin.getStatsManager().loadStats(); // Recharger aussi les stats
+                // stats.yml n'est pas relu : c'est un fichier de données, les compteurs en mémoire font foi (une découverte
+                // faite pendant la relecture serait effacée) ; en mode réseau, ils sont relus en base à intervalle régulier
                 sender.sendMessage(plugin.getConfigManager().getReloadMessage());
                 return true;
 

@@ -81,13 +81,8 @@ public class StatsManager {
         }
     }
 
-    /** Une écriture est demandée mais pas encore faite. */
-    public boolean isSavePending() {
-        return saveQueued.get();
-    }
-
     /**
-     * Écrit stats.yml tout de suite (arrêt du plugin, avant une relecture). Le fichier est remplacé d'un coup.
+     * Écrit stats.yml tout de suite (arrêt du plugin, fin du comptage initial). Le fichier est remplacé d'un coup.
      */
     public synchronized void saveStatsNow() {
         if (network != null) return; // mode réseau : les stats se comptent en base
