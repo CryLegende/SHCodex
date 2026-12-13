@@ -12,7 +12,7 @@ softdepend:
 commands:
   codex:
     description: Ouvre le menu du Codex ou gère le plugin.
-    usage: /codex [reload|import]
+    usage: /codex [reload]
     aliases: [shcodex, regions] # Tu peux garder ou enlever cet alias
 
 permissions:
