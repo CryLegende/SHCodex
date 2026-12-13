@@ -1,7 +1,6 @@
 package org.Cry_Legende.sHCodex.stats;
 
 import org.Cry_Legende.sHCodex.SHCodex;
-import org.Cry_Legende.sHCodex.network.NetworkCodex;
 import org.Cry_Legende.sHCodex.util.Fichiers;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
@@ -24,12 +23,9 @@ public class StatsManager {
     private volatile boolean recalculated;
     // Une écriture de stats.yml est déjà demandée (voir saveStats)
     private final AtomicBoolean saveQueued = new AtomicBoolean();
-    // Non nul seulement avec SHNetwork : les stats se comptent dans la base partagée, stats.yml n'est pas utilisé
-    private final NetworkCodex network;
 
-    public StatsManager(SHCodex plugin, NetworkCodex network) {
+    public StatsManager(SHCodex plugin) {
         this.plugin = plugin;
-        this.network = network;
         this.statsFile = new File(plugin.getDataFolder(), "stats.yml");
         loadStats();
     }
@@ -38,10 +34,6 @@ public class StatsManager {
      * Charge les statistiques depuis le fichier stats.yml.
      */
     public void loadStats() {
-        if (network != null) {
-            network.refreshStats(); // mode réseau : relues en base, appliquées par applyCounts
-            return;
-        }
         if (!statsFile.exists()) {
             try {
                 statsFile.createNewFile();
@@ -68,7 +60,6 @@ public class StatsManager {
      * fichier à cet endroit).
      */
     public void saveStats() {
-        if (network != null) return; // mode réseau : les stats se comptent en base
         if (!plugin.isEnabled()) {
             saveStatsNow();
             return;
@@ -85,7 +76,6 @@ public class StatsManager {
      * Écrit stats.yml tout de suite (arrêt du plugin, fin du comptage initial). Le fichier est remplacé d'un coup.
      */
     public synchronized void saveStatsNow() {
-        if (network != null) return; // mode réseau : les stats se comptent en base
         saveQueued.set(false);
         FileConfiguration out = new YamlConfiguration();
         if (recalculated) {
@@ -107,7 +97,6 @@ public class StatsManager {
      * @return true si le calcul a déjà été fait, false sinon.
      */
     public boolean hasInitialCalculationBeenDone() {
-        if (network != null) return true; // mode réseau : pas de recalcul, la base compte les joueurs de chaque région
         return recalculated;
     }
 
@@ -160,15 +149,6 @@ public class StatsManager {
      */
     private void markCalculationAsDone() {
         recalculated = true;
-    }
-
-    /**
-     * Mode réseau : remplace les compteurs par ceux de la base (appelé hors du fil principal, sans jamais laisser la map
-     * vide pendant le remplacement).
-     */
-    public void applyCounts(Map<String, Integer> counts) {
-        discoveryCounts.putAll(counts);
-        discoveryCounts.keySet().retainAll(counts.keySet());
     }
 
     public int getDiscoveryCount(String regionId) {

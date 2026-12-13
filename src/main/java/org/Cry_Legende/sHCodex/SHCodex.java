@@ -9,10 +9,6 @@ import org.Cry_Legende.sHCodex.config.ConfigManager;
 import org.Cry_Legende.sHCodex.listener.MenuListener;
 import org.Cry_Legende.sHCodex.listener.PlayerRegionListener;
 import org.Cry_Legende.sHCodex.menu.MenuManager;
-import org.Cry_Legende.sHCodex.network.CodexDatabase;
-import org.Cry_Legende.sHCodex.network.NetworkCodex;
-import org.Cry_Legende.sHCodex.network.NetworkLink;
-import org.Cry_Legende.sHCodex.network.ShNetworkLink;
 import org.Cry_Legende.sHCodex.placeholder.SHCodexExpansion;
 import org.Cry_Legende.sHCodex.playerdata.PlayerDataManager;
 import org.Cry_Legende.sHCodex.stats.StatsManager;
@@ -22,7 +18,6 @@ import org.bukkit.permissions.Permission;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.time.Duration;
 import java.util.logging.Level;
 
 public class SHCodex extends JavaPlugin {
@@ -33,8 +28,6 @@ public class SHCodex extends JavaPlugin {
     private PlayerDataManager playerDataManager;
     private StatsManager statsManager;
     private WorldGuard worldGuard;
-    // Non nul seulement avec SHNetwork : les régions découvertes sont dans la base partagée
-    private volatile NetworkCodex network;
     private SHCodexExpansion expansion;
     /**
      * Fil principal du serveur, relevé à l'activation. Avec les ticks de mondes en parallèle (DivineMC), les fils des
@@ -82,13 +75,9 @@ public class SHCodex extends JavaPlugin {
 
         // Initialisation des managers
         configManager = new ConfigManager(this);
-        enableNetwork();
-        playerDataManager = new PlayerDataManager(this, network);
+        playerDataManager = new PlayerDataManager(this);
         menuManager = new MenuManager(this);
-        statsManager = new StatsManager(this, network);
-        if (network != null) {
-            network.start(playerDataManager::flushPlayer, statsManager::applyCounts);
-        }
+        statsManager = new StatsManager(this);
 
         // Lancement du calcul initial des stats si ce n'est pas déjà fait
         if (!statsManager.hasInitialCalculationBeenDone()) {
@@ -120,9 +109,6 @@ public class SHCodex extends JavaPlugin {
         if (statsManager != null) {
             statsManager.saveStatsNow();
         }
-        if (network != null) {
-            network.stop(); // termine les écritures en cours
-        }
         // « persist » garde l'extension dans PlaceholderAPI : sans ce retrait, un rechargement à chaud laisserait
         // l'ancienne extension répondre avec les données de l'ancienne instance
         if (expansion != null && expansion.isRegistered()) {
@@ -142,40 +128,6 @@ public class SHCodex extends JavaPlugin {
             if (pm.getPermission(permission.getName()) == null) {
                 pm.addPermission(permission);
             }
-        }
-    }
-
-    /**
-     * Passe en mode réseau si SHNetwork est installé et 'reseau.actif' est vrai. Les classes qui touchent à SHNetwork
-     * ne sont chargées qu'ici : sans lui, le plugin se comporte exactement comme avant (playerdata/ et stats.yml).
-     */
-    private void enableNetwork() {
-        org.bukkit.configuration.file.FileConfiguration config = configManager.getRawConfig();
-        if (!config.getBoolean("reseau.actif", true)) return;
-        if (!Bukkit.getPluginManager().isPluginEnabled("SHNetwork")) return;
-        CodexDatabase db = null;
-        try {
-            NetworkLink link = ShNetworkLink.open();
-            db = new CodexDatabase(
-                config.getString("reseau.base-de-donnees.url", ""),
-                config.getString("reseau.base-de-donnees.utilisateur", ""),
-                config.getString("reseau.base-de-donnees.mot-de-passe", ""),
-                Math.max(250, config.getInt("reseau.base-de-donnees.delai-ms", 3000)));
-            db.createTable();
-            Duration wait = Duration.ofSeconds(Math.max(1, config.getInt("reseau.attente-max-secondes", 10)));
-            String channel = config.getString("reseau.canal", "shcodex").toLowerCase();
-            String registry = config.getString("reseau.table-premieres-connexions", "");
-            if (!registry.matches("[A-Za-z0-9_.]*")) {
-                getLogger().warning("reseau.table-premieres-connexions ignorée (nom de table invalide) : " + registry);
-                registry = "";
-            }
-            network = new NetworkCodex(this, db, link, wait, channel,
-                config.getInt("reseau.cache-stats-secondes", 30), registry);
-            getLogger().info("SHNetwork détecté : les régions découvertes et les stats sont dans la base partagée.");
-        } catch (Exception | LinkageError e) {
-            network = null;
-            if (db != null) db.close();
-            getLogger().log(Level.SEVERE, "SHNetwork présent mais inutilisable, codex local à ce serveur : " + e);
         }
     }
 
@@ -218,11 +170,6 @@ public class SHCodex extends JavaPlugin {
 
     public StatsManager getStatsManager() {
         return statsManager;
-    }
-
-    /** Le mode réseau, ou null sans SHNetwork. */
-    public NetworkCodex getNetwork() {
-        return network;
     }
 
     public WorldGuard getWorldGuard() {

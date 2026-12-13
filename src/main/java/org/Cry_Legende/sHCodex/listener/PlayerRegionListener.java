@@ -152,7 +152,6 @@ public class PlayerRegionListener implements Listener {
                     plugin.getStatsManager().saveStats();
                     // Le fichier du joueur suit le compteur : sans cela, un arrêt brutal ferait perdre la
                     // découverte (récompensée et comptée une seconde fois à la reconnexion)
-                    // (en mode réseau : écrit en base, ligne par ligne, et les autres serveurs sont prévenus)
                     plugin.getPlayerDataManager().regionDiscovered(player.getUniqueId(), codexRegionId);
 
                     giveRewards(player, regionConfig);

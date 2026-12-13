@@ -317,18 +317,9 @@ public class ConfigManager {
         return t != null ? t : defaut;
     }
 
-    /** config.yml tel que lu au dernier chargement (section reseau du mode réseau). */
+    /** config.yml tel que lu au dernier chargement. */
     public FileConfiguration getRawConfig() {
         return config;
-    }
-
-    /**
-     * Message de la section messages.admin, avec le préfixe ; la valeur par défaut sert quand la clé manque dans le
-     * config.yml du serveur (un fichier plus ancien que le plugin).
-     */
-    public String adminMessage(String key, String defaultValue) {
-        String prefix = ChatUtil.colorize(config.getString("messages.prefix", ""));
-        return prefix + ChatUtil.colorize(texte("messages.admin." + key, defaultValue));
     }
 
     /** Message de la section messages, avec le préfixe ; la valeur par défaut sert quand la clé manque. */

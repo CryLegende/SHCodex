@@ -23,7 +23,7 @@ Utilisé sur : **Opale**.
 ## Dépendances
 
 - Obligatoires : `WorldGuard`
-- Optionnelles : `PlaceholderAPI`, `SHNetwork` (mode réseau)
+- Optionnelles : `PlaceholderAPI`
 
 ## Commandes
 
@@ -32,7 +32,6 @@ Utilisé sur : **Opale**.
 | `/codex` | `/shcodex`, `/regions` | Ouvre le menu du Codex, sauf dans un monde de `blacklist-worlds` ; une sous-commande inconnue fait de même. | `shcodex.use` |
 | `/codex reload` | | Recharge les fichiers de configuration et les stats. | `shcodex.admin` |
 | `/codex admin <joueur> <list\|unlock\|lock> [région]` | | Voir, débloquer ou reverrouiller les régions d'un joueur. | `shcodex.admin` |
-| `/codex import` | | Mode réseau : copie `playerdata/` dans la base, sans rien écraser. | `shcodex.admin` |
 
 ## Données
 
@@ -49,22 +48,6 @@ region-extra-lore:
   discovered:
     - "%shcollectibles_zone_{region_id}%"
 ```
-
-## Plusieurs serveurs Opale
-
-Les régions de `regions.yml` sont dans des mondes qui n'existent que sur un seul serveur (celui du spawn) : c'est lui qui détecte les découvertes et donne les récompenses.
-
-Avec **SHNetwork** installé (et `reseau.actif: true`, valeur par défaut), les données du codex sont partagées par tous les serveurs de jeu :
-
-- les régions découvertes de chaque joueur sont en MariaDB (table `shcodex_discoveries` : `uuid`, `region`, `discovered_at`) au lieu de `playerdata/` ;
-- le nombre de joueurs par région (`{total_discovered}` du menu) se compte dans cette même table au lieu de `stats.yml`, puis il est gardé en mémoire et relu en base après chaque changement (message du bus SHNetwork aux autres serveurs) et toutes les 30 secondes ;
-- à la connexion, une fois que l'autre serveur a fini de sauvegarder le joueur, ses régions sont lues en base (la lecture commence à la pré-connexion, sans la bloquer ; en attendant, ses déplacements ne découvrent rien) ;
-- chaque découverte est écrite en base tout de suite, ligne par ligne (`INSERT IGNORE` : deux serveurs ne comptent jamais deux fois la même région), avant que le joueur ne puisse changer de serveur ;
-- `/codex` et les placeholders `%shcodex_...%` montrent donc les mêmes données sur tous les serveurs, et il n'y a pas besoin de fermer `/codex` sur les îles avec `blacklist-worlds` ;
-- `/codex admin <joueur> list|unlock|lock` : un joueur connecté sur un autre serveur reçoit `unlock` et `lock` là où se trouve sa mémoire, `list` lit la base ; un joueur hors ligne est lu et modifié directement en base (il est retrouvé par ce serveur ou par `reseau.table-premieres-connexions`) ;
-- `/codex import` copie une fois `playerdata/<uuid>.yml` dans la base (rien n'est écrasé : on peut le relancer). `playerdata/` et `stats.yml` ne sont ni lus ni écrits en mode réseau.
-
-Sans SHNetwork, ou avec `reseau.actif: false`, ou sans les clés `reseau` dans la configuration, le plugin reste en mode local : `playerdata/` et `stats.yml`. Si la base est injoignable au démarrage, il reste en mode local. Les tables se créent toutes seules, ou à la main avec `sql/schema.sql`.
 
 ## Permissions
 
@@ -84,11 +67,9 @@ plugins/SHCodex/
 ├── <a href="src/main/resources/config.yml">config.yml</a>
 ├── <a href="src/main/resources/menu.yml">menu.yml</a>
 ├── <a href="src/main/resources/regions.yml">regions.yml</a>
-├── playerdata/ <i>(un fichier par joueur ; mode normal)</i>
-└── stats.yml <i>(mode normal)</i>
+├── playerdata/ <i>(un fichier par joueur)</i>
+└── stats.yml
 </pre>
-
-Le fichier `sql/schema.sql` du dépôt crée les tables du mode réseau.
 
 ## Compilation
 
