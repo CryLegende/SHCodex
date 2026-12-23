@@ -75,3 +75,8 @@ region-item-slots:
 region-extra-lore:
   undiscovered: []
   discovered: []
+
+# Lignes ajoutées sous un lieu découvert qui a un clic (click-action, et click-if rempli s'il y en a un).
+click-hint:
+  - ""
+  - "&7&o(( &e&oCliquez pour vous y téléporter &7&o))"

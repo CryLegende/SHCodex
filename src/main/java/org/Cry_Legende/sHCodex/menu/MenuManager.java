@@ -127,9 +127,23 @@ public class MenuManager {
                 String itemName = displayItemConfig.getName().replace("{region_name}", regionConfig.getDisplayName());
                 List<String> itemLore = new ArrayList<>();
 
-                List<String> sourceLore = new ArrayList<>(displayItemConfig.getLore());
+                // « {secret} » dans la description d'un lieu découvert : la fin de l'histoire, selon la quête secrète
+                RegionConfig.Secret secret = regionConfig.getSecret();
+                List<String> sourceLore = new ArrayList<>();
+                for (String line : displayItemConfig.getLore()) {
+                    if (!discovered || !ChatUtil.stripColors(line).trim().equals("{secret}")) {
+                        sourceLore.add(line);
+                    } else if (secret != null) {
+                        sourceLore.addAll(met(player, secret.doneIf()) ? secret.done() : secret.otherwise());
+                    }
+                }
+                boolean clickable = discovered && displayItemConfig.getAction() != null
+                    && (regionConfig.getClickIf().isEmpty() || met(player, regionConfig.getClickIf()));
                 sourceLore.addAll(discovered ? plugin.getConfigManager().getExtraDiscoveredLore()
                     : plugin.getConfigManager().getExtraUndiscoveredLore());
+                if (clickable) {
+                    sourceLore.addAll(plugin.getConfigManager().getClickHint());
+                }
                 for (String line : sourceLore) {
                     line = line.replace("{region_name}", regionConfig.getDisplayName())
                         .replace("{region_id}", regionConfig.getId());
@@ -163,7 +177,7 @@ public class MenuManager {
                     .setLore(itemLore)
                     .addPersistentData(regionIdKey, PersistentDataType.STRING, regionConfig.getId());
 
-                if (discovered && regionConfig.getDiscoveredItem().getAction() != null) {
+                if (clickable) {
                     itemBuilder.addPersistentData(actionKey, PersistentDataType.STRING, regionConfig.getDiscoveredItem().getAction());
                 }
 
@@ -187,5 +201,15 @@ public class MenuManager {
         }
 
         player.openInventory(menu);
+    }
+
+    /** Condition d'un lieu pour ce joueur ; sans PlaceholderAPI, jamais remplie par un placeholder. */
+    private static boolean met(Player player, String condition) {
+        if (condition == null || condition.isBlank()) {
+            return false;
+        }
+        String resolved = Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")
+            ? PlaceholderAPI.setPlaceholders(player, condition) : condition;
+        return org.Cry_Legende.sHCodex.util.Condition.met(resolved);
     }
 }

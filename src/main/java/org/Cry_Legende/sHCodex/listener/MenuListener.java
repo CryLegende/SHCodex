@@ -95,7 +95,14 @@ public class MenuListener implements Listener {
                     command = command.replace("{region_name}", regionConf.getDisplayName());
                 }
             }
-            Bukkit.dispatchCommand(player, command); // Exécuter la commande en tant que joueur
+            if (pdc.has(regionIdKey, PersistentDataType.STRING)) {
+                // Clic sur un lieu : la commande part comme si le joueur l'avait tapée, les blocages de commandes
+                // (combat, parcours) s'appliquent donc à la téléportation
+                player.closeInventory();
+                player.chat("/" + command);
+            } else {
+                Bukkit.dispatchCommand(player, command); // Exécuter la commande en tant que joueur
+            }
         } else if (actionString.startsWith("REGION_ACTION:")) {
             String regionId = pdc.get(regionIdKey, PersistentDataType.STRING);
             if (regionId != null) {

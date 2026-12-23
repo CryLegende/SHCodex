@@ -6,7 +6,12 @@
 #   display-name           Nom affiché, codes & acceptés. Disponible sous la forme {region_name}.
 #   item-undiscovered      Objet du menu tant que la région n'est pas découverte (material, name, lore).
 #   item-discovered        Objet du menu une fois la région découverte (material, name, lore). click-action est
-#                          facultatif : "COMMAND:<commande>" est lancée par le joueur qui clique sur l'objet.
+#                          facultatif : "COMMAND:<commande>" est lancée par le joueur qui clique sur l'objet, comme
+#                          s'il l'avait tapée (les blocages de commandes s'appliquent). click-if facultatif : le clic
+#                          n'existe que si la condition est remplie (« %placeholder% == valeur », ou un placeholder qui
+#                          rend oui, true ou un nombre au-dessus de 0).
+#                          secret facultatif : les lignes done si done-if est rempli (même écriture que click-if), sinon
+#                          les lignes otherwise ; elles se placent à la ligne « {secret} » de lore.
 #   rewards                Actions exécutées dans l'ordre à la première découverte (le nom de chaque entrée est libre).
 #                          type : MESSAGE, COMMAND (lancée par la console), SOUND, TITLE ou SUBTITLE.
 #                          value : le texte, la commande ou le nom du son. Avec TITLE et SUBTITLE, "titre;sous-titre"

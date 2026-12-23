@@ -53,6 +53,7 @@ public class ConfigManager {
     private volatile MenuItemConfig menuFillerItem;
     private volatile List<String> extraUndiscoveredLore = new ArrayList<>();
     private volatile List<String> extraDiscoveredLore = new ArrayList<>();
+    private volatile List<String> clickHint = List.of();
     private volatile List<Integer> regionItemSlots = new ArrayList<>();
 
     // Cached messages
@@ -208,7 +209,14 @@ public class ConfigManager {
                         }
                     }
                 }
-                RegionConfig regionConfig = new RegionConfig(key, wgRegionId, worldName, displayName, undiscoveredItem, discoveredItem, rewards);
+                String clickIf = rSec.getString("item-discovered.click-if", "");
+                ConfigurationSection secretSec = rSec.getConfigurationSection("item-discovered.secret");
+                RegionConfig.Secret secret = secretSec == null ? null : new RegionConfig.Secret(
+                        secretSec.getString("done-if", ""),
+                        secretSec.getStringList("done").stream().map(ChatUtil::colorize).collect(Collectors.toList()),
+                        secretSec.getStringList("otherwise").stream().map(ChatUtil::colorize).collect(Collectors.toList()));
+                RegionConfig regionConfig = new RegionConfig(key, wgRegionId, worldName, displayName, undiscoveredItem, discoveredItem, rewards,
+                        clickIf, secret);
                 loaded.put(key, regionConfig);
                 if (wgRegionId == null || wgRegionId.isEmpty()) {
                     plugin.getLogger().warning("Region '" + key + "' has no worldguard-region-id: it cannot be discovered.");
@@ -232,6 +240,11 @@ public class ConfigManager {
     /** Lignes ajoutées sous le lore de toutes les régions (menu.yml, region-extra-lore). */
     public List<String> getExtraUndiscoveredLore() {
         return extraUndiscoveredLore;
+    }
+
+    /** Lignes ajoutées sous un lieu découvert qui a un clic (menu.yml, click-hint). */
+    public List<String> getClickHint() {
+        return clickHint;
     }
 
     public List<String> getExtraDiscoveredLore() {
@@ -292,6 +305,8 @@ public class ConfigManager {
         menuSize = size;
         extraUndiscoveredLore = undiscoveredLore;
         extraDiscoveredLore = discoveredLore;
+        clickHint = (menuConfig.isList("click-hint") ? menuConfig.getStringList("click-hint")
+                : List.of("", "&7&o(( &e&oCliquez pour vous y téléporter &7&o))")).stream().map(ChatUtil::colorize).collect(Collectors.toList());
         menuStaticItems = staticItems;
         menuFillerItem = filler;
         regionItemSlots = slots;

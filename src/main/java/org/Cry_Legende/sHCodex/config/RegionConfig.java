@@ -10,9 +10,17 @@ public class RegionConfig {
     private final MenuItemConfig undiscoveredItem;
     private final MenuItemConfig discoveredItem;
     private final List<RewardAction> rewards;
+    // Condition du clic (vide = toujours) et fin de l'histoire selon la quête secrète liée
+    private final String clickIf;
+    private final Secret secret;
+
+    /** Fin de l'histoire d'un lieu : {@code done} si {@code doneIf} est rempli, sinon {@code otherwise}. */
+    public record Secret(String doneIf, List<String> done, List<String> otherwise) {
+    }
 
     public RegionConfig(String id, String worldGuardRegionId, String worldName, String displayName,
-                        MenuItemConfig undiscoveredItem, MenuItemConfig discoveredItem, List<RewardAction> rewards) {
+                        MenuItemConfig undiscoveredItem, MenuItemConfig discoveredItem, List<RewardAction> rewards,
+                        String clickIf, Secret secret) {
         this.id = id;
         this.worldGuardRegionId = worldGuardRegionId;
         this.worldName = worldName;
@@ -20,6 +28,16 @@ public class RegionConfig {
         this.undiscoveredItem = undiscoveredItem;
         this.discoveredItem = discoveredItem;
         this.rewards = rewards;
+        this.clickIf = clickIf;
+        this.secret = secret;
+    }
+
+    public String getClickIf() {
+        return clickIf;
+    }
+
+    public Secret getSecret() {
+        return secret;
     }
 
     public String getId() {

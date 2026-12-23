@@ -37,6 +37,12 @@ Utilisé sur : **Opale**.
 
 Chaque découverte est écrite tout de suite dans `playerdata/<uuid>.yml`, par remplacement du fichier (un arrêt brutal pendant l'écriture laisse l'ancien intact, le joueur n'est pas récompensé une seconde fois). `stats.yml` (joueurs par région) est écrit quelques secondes après une découverte, en une fois pour toutes celles de l'intervalle, et à l'arrêt. Les récompenses sont jouées sur le fil principal du serveur ; un déplacement dans un monde qui n'a aucune zone dans `regions.yml` n'interroge pas WorldGuard.
 
+## Un lieu découvert
+
+- Icône : `item-discovered.material` de `regions.yml`, une par lieu (les lignes du jeu des objets sont masquées).
+- Clic : `item-discovered.click-action` (`COMMAND:warp <nom>`), lancé comme si le joueur avait tapé la commande (les blocages de commandes, en combat ou en parcours, s'appliquent). La mention du clic vient de `click-hint` (`menu.yml`). `click-if` limite le clic à un moment (ex. `%shchristmaspresents_phase% == village`).
+- Histoire : les lignes de `lore`, où `{secret}` devient `secret.done` si `secret.done-if` est rempli (quête secrète finie), sinon `secret.otherwise`. Un lieu pas découvert ne montre que son objet « ??????? », sans clic.
+
 ## Lignes communes du menu
 
 `region-extra-lore` (menu.yml) ajoute des lignes sous la description de toutes les régions, découvertes ou non. `{region_id}` y est l'identifiant de la région, et les placeholders PlaceholderAPI sont lus ; une ligne dont les placeholders ne donnent rien disparaît :

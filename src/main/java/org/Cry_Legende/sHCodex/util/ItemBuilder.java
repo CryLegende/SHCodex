@@ -49,6 +49,8 @@ public class ItemBuilder {
     }
 
     public ItemStack build() {
+        // Icône d'un lieu : pas de lignes du jeu (dégâts d'une épée, contenu d'un seau…) sous le texte
+        itemMeta.addItemFlags(org.bukkit.inventory.ItemFlag.values());
         itemStack.setItemMeta(itemMeta);
         return itemStack;
     }
