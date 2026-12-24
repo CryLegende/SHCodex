@@ -12,17 +12,17 @@ import org.Cry_Legende.sHCodex.menu.MenuManager;
 import org.Cry_Legende.sHCodex.placeholder.SHCodexExpansion;
 import org.Cry_Legende.sHCodex.playerdata.PlayerDataManager;
 import org.Cry_Legende.sHCodex.stats.StatsManager;
+import org.Cry_Legende.socle.NomsJeu;
+import org.Cry_Legende.socle.Socle;
 import org.bukkit.Bukkit;
+import org.bukkit.Sound;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
-import org.bukkit.permissions.Permission;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.util.logging.Level;
-
 public class SHCodex extends JavaPlugin {
 
-    private static SHCodex instance;
     private ConfigManager configManager;
     private MenuManager menuManager;
     private PlayerDataManager playerDataManager;
@@ -62,16 +62,8 @@ public class SHCodex extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        instance = this;
         serverThread = Thread.currentThread();
-        declarePermissions();
-
-        if (getServer().getPluginManager().getPlugin("WorldGuard") == null) {
-            getLogger().severe("WorldGuard not found! SHCodex will not work.");
-            getServer().getPluginManager().disablePlugin(this);
-            return;
-        }
-        worldGuard = WorldGuard.getInstance();
+        Socle.demarrer(this);
 
         // Initialisation des managers
         configManager = new ConfigManager(this);
@@ -91,8 +83,6 @@ public class SHCodex extends JavaPlugin {
         if (getServer().getPluginManager().getPlugin("PlaceholderAPI") != null) {
             expansion = new SHCodexExpansion(this);
             expansion.register();
-        } else {
-            getLogger().warning("PlaceholderAPI not found. Some features might be limited.");
         }
 
         // Gestion du rechargement à chaud (PlugMan)
@@ -121,16 +111,6 @@ public class SHCodex extends JavaPlugin {
         return Thread.currentThread() == serverThread;
     }
 
-    /** Déclare les permissions de plugin.yml si le serveur ne l'a pas fait (chargement à chaud). */
-    private void declarePermissions() {
-        PluginManager pm = getServer().getPluginManager();
-        for (Permission permission : getPluginMeta().getPermissions()) {
-            if (pm.getPermission(permission.getName()) == null) {
-                pm.addPermission(permission);
-            }
-        }
-    }
-
     private void registerCommands() {
         CodexCommand codexCommand = new CodexCommand(this);
         getCommand("codex").setExecutor(codexCommand);
@@ -144,19 +124,20 @@ public class SHCodex extends JavaPlugin {
         pm.registerEvents(playerDataManager, this);
     }
 
-    // Getters
-    public static SHCodex getInstance() {
-        return instance;
-    }
-
     public ConfigManager getConfigManager() {
         return configManager;
     }
 
-    /** Joue au joueur un son de la section « sons » de config.yml. */
+    /** Joue au joueur un son de la section « sons » de config.yml ; vide ou « none » : aucun son. */
     public void son(Player joueur, String cle) {
-        if (configManager != null) {
-            Sons.joue(joueur, configManager.getRawConfig(), cle);
+        ConfigurationSection reglage = configManager.sound(cle);
+        String nom = reglage == null ? "" : reglage.getString("son", "");
+        if (nom.isBlank() || nom.trim().equalsIgnoreCase("none")) {
+            return;
+        }
+        Sound son = NomsJeu.son(nom, getLogger(), "config.yml, sons." + cle);
+        if (son != null) {
+            joueur.playSound(joueur.getLocation(), son, (float) reglage.getDouble("volume", 1.0), (float) reglage.getDouble("pitch", 1.0));
         }
     }
 

@@ -53,17 +53,17 @@ public class MenuManager {
     public void openCodexMenu(Player player, int page) {
         PlayerData playerData = plugin.getPlayerDataManager().getPlayerData(player.getUniqueId());
         if (playerData == null) {
-            player.sendMessage(plugin.getConfigManager().rawMessage("player-data-missing", "&cErreur: Données du joueur non trouvées."));
+            player.sendMessage(plugin.getConfigManager().message("player-data-missing"));
             return;
         }
 
         List<RegionConfig> allRegions = new ArrayList<>(plugin.getConfigManager().getRegionConfigs().values());
-        allRegions.sort(Comparator.comparing(RegionConfig::getId));
+        allRegions.sort(Comparator.comparing(RegionConfig::id));
 
         List<Integer> regionSlots = plugin.getConfigManager().getRegionItemSlots();
         int itemsPerPage = regionSlots.size();
         if (itemsPerPage == 0) {
-            player.sendMessage(plugin.getConfigManager().rawMessage("no-region-slots", "&cErreur: Aucun slot défini pour les régions dans menu.yml."));
+            player.sendMessage(plugin.getConfigManager().message("no-region-slots"));
             return;
         }
 
@@ -87,24 +87,24 @@ public class MenuManager {
             int slot = entry.getKey();
             MenuItemConfig itemConfig = entry.getValue();
 
-            String itemName = itemConfig.getName();
-            List<String> itemLore = new ArrayList<>(itemConfig.getLore());
+            String itemName = itemConfig.name();
+            List<String> itemLore = new ArrayList<>(itemConfig.lore());
 
-            ItemBuilder builder = new ItemBuilder(itemConfig.getMaterial()).setName(itemName).setLore(itemLore);
+            ItemBuilder builder = new ItemBuilder(itemConfig.material()).setName(itemName).setLore(itemLore);
 
-            String action = itemConfig.getAction();
+            String action = itemConfig.action();
             if (action != null) {
                 if (action.equalsIgnoreCase("NEXT_PAGE")) {
                     if (page < totalPages - 1) {
                         builder.addPersistentData(actionKey, PersistentDataType.STRING, "PAGE:" + (page + 1));
                     } else {
-                        builder.setName(plugin.getConfigManager().rawMessage("no-next-page", "&7Pas de page suivante"));
+                        builder.setName(plugin.getConfigManager().message("no-next-page"));
                     }
                 } else if (action.equalsIgnoreCase("PREVIOUS_PAGE")) {
                     if (page > 0) {
                         builder.addPersistentData(actionKey, PersistentDataType.STRING, "PAGE:" + (page - 1));
                     } else {
-                        builder.setName(plugin.getConfigManager().rawMessage("no-previous-page", "&7Pas de page précédente"));
+                        builder.setName(plugin.getConfigManager().message("no-previous-page"));
                     }
                 } else {
                     builder.addPersistentData(actionKey, PersistentDataType.STRING, action);
@@ -121,41 +121,39 @@ public class MenuManager {
                 RegionConfig regionConfig = allRegions.get(regionIndex);
                 int menuSlot = regionSlots.get(i);
 
-                boolean discovered = playerData.hasDiscovered(regionConfig.getId());
-                MenuItemConfig displayItemConfig = discovered ? regionConfig.getDiscoveredItem() : regionConfig.getUndiscoveredItem();
+                boolean discovered = playerData.hasDiscovered(regionConfig.id());
+                MenuItemConfig displayItemConfig = discovered ? regionConfig.discoveredItem() : regionConfig.undiscoveredItem();
 
-                String itemName = displayItemConfig.getName().replace("{region_name}", regionConfig.getDisplayName());
+                String itemName = displayItemConfig.name().replace("{region_name}", regionConfig.displayName());
                 List<String> itemLore = new ArrayList<>();
 
                 // « {secret} » dans la description d'un lieu découvert : la fin de l'histoire, selon la quête secrète
-                RegionConfig.Secret secret = regionConfig.getSecret();
+                RegionConfig.Secret secret = regionConfig.secret();
                 List<String> sourceLore = new ArrayList<>();
-                for (String line : displayItemConfig.getLore()) {
+                for (String line : displayItemConfig.lore()) {
                     if (!discovered || !ChatUtil.stripColors(line).trim().equals("{secret}")) {
                         sourceLore.add(line);
                     } else if (secret != null) {
                         sourceLore.addAll(met(player, secret.doneIf()) ? secret.done() : secret.otherwise());
                     }
                 }
-                boolean clickable = discovered && displayItemConfig.getAction() != null
-                    && (regionConfig.getClickIf().isEmpty() || met(player, regionConfig.getClickIf()));
+                boolean clickable = discovered && displayItemConfig.action() != null
+                    && (regionConfig.clickIf().isEmpty() || met(player, regionConfig.clickIf()));
                 sourceLore.addAll(discovered ? plugin.getConfigManager().getExtraDiscoveredLore()
                     : plugin.getConfigManager().getExtraUndiscoveredLore());
                 if (clickable) {
                     sourceLore.addAll(plugin.getConfigManager().getClickHint());
                 }
                 for (String line : sourceLore) {
-                    line = line.replace("{region_name}", regionConfig.getDisplayName())
-                        .replace("{region_id}", regionConfig.getId());
+                    line = line.replace("{region_name}", regionConfig.displayName())
+                        .replace("{region_id}", regionConfig.id());
                     if (discovered) {
                         if (line.contains("{discovery_date}")) {
-                            long discoveryTimestamp = playerData.getDiscoveryTimestamp(regionConfig.getId());
-                            line = line.replace("{discovery_date}", discoveryTimestamp > 0 ? DATE_FORMAT.format(Instant.ofEpochMilli(discoveryTimestamp)) : plugin.getConfigManager().rawMessage("no-discovery-date", "N/A"));
+                            long discoveryTimestamp = playerData.getDiscoveryTimestamp(regionConfig.id());
+                            line = line.replace("{discovery_date}", discoveryTimestamp > 0 ? DATE_FORMAT.format(Instant.ofEpochMilli(discoveryTimestamp)) : plugin.getConfigManager().message("no-discovery-date"));
                         }
-                        // --- NOUVEAU ---
-                        // Gérer le placeholder pour le nombre total de découvertes
                         if (line.contains("{total_discovered}")) {
-                            int total = plugin.getStatsManager().getDiscoveryCount(regionConfig.getId());
+                            int total = plugin.getStatsManager().getDiscoveryCount(regionConfig.id());
                             line = line.replace("{total_discovered}", String.valueOf(total));
                         }
                     }
@@ -172,21 +170,16 @@ public class MenuManager {
                         .collect(Collectors.toList());
                 }
 
-                ItemBuilder itemBuilder = new ItemBuilder(displayItemConfig.getMaterial())
+                ItemBuilder itemBuilder = new ItemBuilder(displayItemConfig.material())
                     .setName(itemName)
                     .setLore(itemLore)
-                    .addPersistentData(regionIdKey, PersistentDataType.STRING, regionConfig.getId());
+                    .addPersistentData(regionIdKey, PersistentDataType.STRING, regionConfig.id());
 
                 if (clickable) {
-                    itemBuilder.addPersistentData(actionKey, PersistentDataType.STRING, regionConfig.getDiscoveredItem().getAction());
+                    itemBuilder.addPersistentData(actionKey, PersistentDataType.STRING, regionConfig.discoveredItem().action());
                 }
 
                 menu.setItem(menuSlot, itemBuilder.build());
-
-            } else if (plugin.getConfigManager().getMenuFillerItem() != null) {
-                int menuSlot = regionSlots.get(i);
-                menu.setItem(menuSlot, new ItemBuilder(plugin.getConfigManager().getMenuFillerItem().getMaterial())
-                    .setName(plugin.getConfigManager().getMenuFillerItem().getName()).build());
             }
         }
 
@@ -195,7 +188,7 @@ public class MenuManager {
         if (fillerConfig != null) {
             for (int i = 0; i < menu.getSize(); i++) {
                 if (menu.getItem(i) == null || menu.getItem(i).getType() == Material.AIR) {
-                    menu.setItem(i, new ItemBuilder(fillerConfig.getMaterial()).setName(fillerConfig.getName()).build());
+                    menu.setItem(i, new ItemBuilder(fillerConfig.material()).setName(fillerConfig.name()).build());
                 }
             }
         }

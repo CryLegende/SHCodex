@@ -7,7 +7,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority; // Pour potentiellement ajuster la priorité
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
@@ -34,7 +33,7 @@ public class MenuListener implements Listener {
         return topInventory.getHolder(false) instanceof MenuManager.CodexMenuHolder;
     }
 
-    @EventHandler(priority = EventPriority.NORMAL) // Vous pouvez essayer HIGHEST si ça ne marche toujours pas
+    @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) return;
         Inventory clickedInventory = event.getClickedInventory();
@@ -69,14 +68,13 @@ public class MenuListener implements Listener {
 
         if (actionString == null) return;
 
-        // --- Début de la logique de traitement des actions ---
         if (actionString.startsWith("PAGE:")) {
             try {
                 int page = Integer.parseInt(actionString.substring(5));
                 plugin.son(player, "navigation");
                 plugin.getMenuManager().openCodexMenu(player, page);
             } catch (NumberFormatException e) {
-                plugin.getLogger().warning("Invalid page number in menu action: " + actionString + " for player " + player.getName());
+                plugin.getLogger().warning("menu.yml, static-items : la page de l'action « " + actionString + " » n'est pas un nombre.");
             }
         } else if (actionString.equalsIgnoreCase("CLOSE")) {
             plugin.son(player, "navigation");
@@ -92,7 +90,7 @@ public class MenuListener implements Listener {
                 command = command.replace("{region_id}", regionId);
                 RegionConfig regionConf = plugin.getConfigManager().getRegionConfig(regionId);
                 if (regionConf != null) {
-                    command = command.replace("{region_name}", regionConf.getDisplayName());
+                    command = command.replace("{region_name}", regionConf.displayName());
                 }
             }
             if (pdc.has(regionIdKey, PersistentDataType.STRING)) {
@@ -103,24 +101,10 @@ public class MenuListener implements Listener {
             } else {
                 Bukkit.dispatchCommand(player, command); // Exécuter la commande en tant que joueur
             }
-        } else if (actionString.startsWith("REGION_ACTION:")) {
-            String regionId = pdc.get(regionIdKey, PersistentDataType.STRING);
-            if (regionId != null) {
-                RegionConfig regionConf = plugin.getConfigManager().getRegionConfig(regionId);
-                if (regionConf != null && regionConf.getDiscoveredItem() != null && regionConf.getDiscoveredItem().getAction() != null) {
-                    String clickAction = regionConf.getDiscoveredItem().getAction();
-                    if (clickAction.startsWith("COMMAND:")) {
-                        String command = clickAction.substring(8).replace("{player}", player.getName()).replace("{region_id}", regionId);
-                        command = command.replace("{region_name}", regionConf.getDisplayName());
-                        Bukkit.dispatchCommand(player, command);
-                    }
-                }
-            }
         }
-        // --- Fin de la logique de traitement des actions ---
     }
 
-    @EventHandler(priority = EventPriority.NORMAL)
+    @EventHandler
     public void onInventoryDrag(InventoryDragEvent event) {
         // Un glisser-déposer qui touche le menu y déposerait des objets perdus à la fermeture
         if (isCodexMenu(event.getView().getTopInventory())) {

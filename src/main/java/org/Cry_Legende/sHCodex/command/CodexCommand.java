@@ -13,6 +13,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.util.StringUtil;
 import org.jetbrains.annotations.NotNull;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -37,23 +38,19 @@ public class CodexCommand implements CommandExecutor, TabCompleter {
         switch (subCommand) {
             case "reload":
                 if (!sender.hasPermission("shcodex.admin")) {
-                    sender.sendMessage(plugin.getConfigManager().getNoPermissionMessage());
+                    sender.sendMessage(plugin.getConfigManager().message("no-permission"));
                     return true;
                 }
                 try {
                     plugin.getConfigManager().reloadConfigs();
-                } catch (InvalidConfigurationException e) {
+                } catch (IOException | InvalidConfigurationException e) {
                     // fichier invalide : l'ancienne configuration reste active
-                    String erreur = String.valueOf(e.getMessage());
-                    int fin = erreur.indexOf('\n');
-                    sender.sendMessage(plugin.getConfigManager().message("reload-error",
-                            "&7&l« &c&lSH &8&l» &7Rien n'a changé, fichier invalide : &c{error}")
-                        .replace("{error}", fin < 0 ? erreur : erreur.substring(0, fin)));
+                    sender.sendMessage(plugin.getConfigManager().message("reload-error").replace("{error}", String.valueOf(e.getMessage())));
                     return true;
                 }
                 // stats.yml n'est pas relu : c'est un fichier de données, les compteurs en mémoire font foi (une découverte
                 // faite pendant la relecture serait effacée)
-                sender.sendMessage(plugin.getConfigManager().getReloadMessage());
+                sender.sendMessage(plugin.getConfigManager().message("reload"));
                 return true;
 
             case "admin":
@@ -68,16 +65,16 @@ public class CodexCommand implements CommandExecutor, TabCompleter {
     /** « /codex » : le menu, sauf sans la permission ou dans un monde où il est fermé. */
     private boolean openMenu(CommandSender sender) {
         if (!(sender instanceof Player player)) {
-            sender.sendMessage(plugin.getConfigManager().getPlayerOnlyMessage());
+            sender.sendMessage(plugin.getConfigManager().message("player-only"));
             return true;
         }
         if (!player.hasPermission("shcodex.use")) {
-            player.sendMessage(plugin.getConfigManager().getNoPermissionMessage());
+            player.sendMessage(plugin.getConfigManager().message("no-permission"));
             plugin.son(player, "refus");
             return true;
         }
         if (plugin.getConfigManager().getBlacklistedWorlds().contains(player.getWorld().getName())) {
-            player.sendMessage(plugin.getConfigManager().getWorldBlacklistedMessage());
+            player.sendMessage(plugin.getConfigManager().message("world-blacklisted"));
             plugin.son(player, "refus");
             return true;
         }

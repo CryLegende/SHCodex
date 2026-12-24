@@ -1,17 +1,19 @@
-# regions.yml : régions WorldGuard à découvrir (voir config.yml pour le fonctionnement général).
+# ======================================================================== #
+#                     SHCodex - Régions à découvrir                        #
+# ======================================================================== #
 #
 # Chaque entrée de 'regions' a un identifiant interne unique (la clé), utilisé par les placeholders et par /codex admin :
 #   worldguard-region-id   Identifiant de la région dans WorldGuard. Elle est découverte quand le joueur y entre.
 #   world                  Monde de la région.
 #   display-name           Nom affiché, codes & acceptés. Disponible sous la forme {region_name}.
 #   item-undiscovered      Objet du menu tant que la région n'est pas découverte (material, name, lore).
-#   item-discovered        Objet du menu une fois la région découverte (material, name, lore). click-action est
-#                          facultatif : "COMMAND:<commande>" est lancée par le joueur qui clique sur l'objet, comme
-#                          s'il l'avait tapée (les blocages de commandes s'appliquent). click-if facultatif : le clic
-#                          n'existe que si la condition est remplie (« %placeholder% == valeur », ou un placeholder qui
-#                          rend oui, true ou un nombre au-dessus de 0).
-#                          secret facultatif : les lignes done si done-if est rempli (même écriture que click-if), sinon
-#                          les lignes otherwise ; elles se placent à la ligne « {secret} » de lore.
+#   item-discovered        Objet du menu une fois la région découverte (material, name, lore), avec en plus, facultatifs :
+#     click-action           "COMMAND:<commande>" est lancée par le joueur qui clique sur l'objet, comme s'il l'avait tapée (les
+#                            blocages de commandes s'appliquent).
+#     click-if               Le clic n'existe que si la condition est remplie : « %placeholder% == valeur », ou un placeholder
+#                            qui rend oui, true ou un nombre au-dessus de 0.
+#     secret                 Une fin d'histoire, à la place de la ligne « {secret} » de lore : les lignes done si done-if est
+#                            rempli (même écriture que click-if), sinon les lignes otherwise.
 #   rewards                Actions exécutées dans l'ordre à la première découverte (le nom de chaque entrée est libre).
 #                          type : MESSAGE, COMMAND (lancée par la console), SOUND, TITLE ou SUBTITLE.
 #                          value : le texte, la commande ou le nom du son. Avec TITLE et SUBTITLE, "titre;sous-titre"
@@ -20,13 +22,15 @@
 #
 # Variables : {player}, {region_name} et {region_id} dans les récompenses et click-action ; {total_discovered}
 # (nombre de joueurs qui l'ont découverte) et {discovery_date} dans le lore de item-discovered.
-# Les entrées ci-dessous montrent les deux écritures possibles : sur plusieurs lignes, ou condensée avec des accolades.
+# Un objet, un son ou un type qui n'existe pas est dit dans la console au chargement.
+#
+# ======================================================================== #
 regions:
+  # Un lieu simple, sans clic.
   spawn:
     worldguard-region-id: "codex_spawn"
     world: "world"
     display-name: "&6&lSpawn"
-
     item-undiscovered:
       material: "BOOK"
       name: "&c???????"
@@ -45,23 +49,41 @@ regions:
         - "&farrivent sur le serveur."
         - ""
         - "&7Découvert le: &e{discovery_date}"
-      # click-action: "COMMAND:warp spawn {player}"
-
     rewards:
-      title: { type: "TITLE", value: ";{region_name}", fadein: 20, stay: 60, fadeout: 20 }
-      message_1: { type: "MESSAGE", value: " " }
-      message_2: { type: "MESSAGE", value: "&7&l« &d&lSH &8&l» &fNouvelle région découverte: {region_name}" }
-      message_3: { type: "MESSAGE", value: "&7&l« &d&lSH &8&l» &fListe des régions: &c/codex" }
-      message_4: { type: "MESSAGE", value: " " }
-      cmd_1: { type: "COMMAND", value: "give {player} diamond 1" }
-      cmd_2: { type: "COMMAND", value: "msg {player} &bVous avez gagné un diamant !" }
-      sound: { type: "SOUND", value: "ENTITY_PLAYER_LEVELUP", volume: 0.5, pitch: 1.0 }
+      title:
+        type: TITLE
+        value: ";{region_name}"
+        fadein: 20
+        stay: 60
+        fadeout: 20
+      message_1:
+        type: MESSAGE
+        value: "&7&l« &d&lSH &8&l» &fNouvelle région découverte: {region_name}"
+      message_2:
+        type: MESSAGE
+        value: "&7&l« &d&lSH &8&l» &fListe des régions: &c/codex"
+      cmd_1:
+        type: COMMAND
+        value: "give {player} diamond 1"
+      sound:
+        type: SOUND
+        value: "ENTITY_PLAYER_LEVELUP"
+        volume: 0.5
+        pitch: 1.0
 
+  # Un clic y ramène le joueur quand il est dans le Nether, et la fin de l'histoire change avec sa quête.
   grotte:
     worldguard-region-id: "codex_grotte"
     world: "world"
     display-name: "&7&lLa grotte"
-    item-undiscovered: { material: "BOOK", name: "&c???????", lore: [ '', '&7Vous n''avez pas encore', '&7découvert cette région', '' ] }
+    item-undiscovered:
+      material: "BOOK"
+      name: "&c???????"
+      lore:
+        - ''
+        - '&7Vous n''avez pas encore'
+        - '&7découvert cette région'
+        - ''
     item-discovered:
       material: "WRITABLE_BOOK"
       name: "&7&lLa grotte"
@@ -70,23 +92,48 @@ regions:
         - ""
         - "&fUne grotte sombre où l'on dit"
         - "&fque de vieux trésors sommeillent."
-        - ""
-        - "&7Retournez facilement dans"
-        - "&7cette région avec &6/warp grotte"
+        - "{secret}"
         - ""
         - "&7Découvert le: &e{discovery_date}"
-      click-action: "COMMAND:warp grotte {player}"
+      secret:
+        done-if: "%shenigmes_collecte-exemple_resolue%"
+        done:
+          - "&fVous avez trouvé le dernier."
+        otherwise:
+          - "&fPersonne n'en a vu la fin."
+      click-action: "COMMAND:warp grotte"
+      click-if: "%player_world% == world_nether"
     rewards:
-      title: { type: "TITLE", value: ";{region_name}", fadein: 20, stay: 60, fadeout: 20 }
-      message_1: { type: "MESSAGE", value: "&7&l« &d&lSH &8&l» &fNouvelle région découverte: {region_name}" }
-      cmd_1: { type: "COMMAND", value: "give {player} diamond 2" }
-      sound: { type: "SOUND", value: "ENTITY_PLAYER_LEVELUP", volume: 0.5, pitch: 1.0 }
+      title:
+        type: TITLE
+        value: ";{region_name}"
+        fadein: 20
+        stay: 60
+        fadeout: 20
+      message_1:
+        type: MESSAGE
+        value: "&7&l« &d&lSH &8&l» &fNouvelle région découverte: {region_name}"
+      cmd_1:
+        type: COMMAND
+        value: "give {player} diamond 2"
+      sound:
+        type: SOUND
+        value: "ENTITY_PLAYER_LEVELUP"
+        volume: 0.5
+        pitch: 1.0
 
   nether:
     worldguard-region-id: "codex_nether"
     world: "world_nether"
     display-name: "&c&lLe Nether"
-    item-undiscovered: { material: "BOOK", name: "&c???????", lore: [ '', '&7Vous n''avez pas encore', '&7découvert cette région', '' ] }
+    item-undiscovered:
+      material: "BOOK"
+      name: "&c???????"
+      lore:
+        - ''
+        - '&7Vous n''avez pas encore'
+        - '&7découvert cette région'
+        - ''
     item-discovered:
       material: "WRITABLE_BOOK"
       name: "&c&lLe Nether"
@@ -98,7 +145,20 @@ regions:
         - ""
         - "&7Découvert le: &e{discovery_date}"
     rewards:
-      title: { type: "TITLE", value: ";{region_name}", fadein: 20, stay: 60, fadeout: 20 }
-      message_1: { type: "MESSAGE", value: "&7&l« &d&lSH &8&l» &fNouvelle région découverte: {region_name}" }
-      cmd_1: { type: "COMMAND", value: "give {player} diamond 3" }
-      sound: { type: "SOUND", value: "ENTITY_PLAYER_LEVELUP", volume: 0.5, pitch: 1.0 }
+      title:
+        type: TITLE
+        value: ";{region_name}"
+        fadein: 20
+        stay: 60
+        fadeout: 20
+      message_1:
+        type: MESSAGE
+        value: "&7&l« &d&lSH &8&l» &fNouvelle région découverte: {region_name}"
+      cmd_1:
+        type: COMMAND
+        value: "give {player} diamond 3"
+      sound:
+        type: SOUND
+        value: "ENTITY_PLAYER_LEVELUP"
+        volume: 0.5
+        pitch: 1.0

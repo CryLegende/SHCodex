@@ -1,51 +1,26 @@
 package org.Cry_Legende.sHCodex.config;
 
-public class RewardAction {
-    public enum ActionType {MESSAGE, COMMAND, SOUND, TITLE, SUBTITLE}
+import java.util.Locale;
 
-    private final ActionType type;
-    private final String value;
-    private final float volume; // For SOUND
-    private final float pitch;  // For SOUND
-    private final int fadeIn;   // For TITLE/SUBTITLE
-    private final int stay;     // For TITLE/SUBTITLE
-    private final int fadeOut;  // For TITLE/SUBTITLE
+/**
+ * Une récompense d'une première découverte.
+ *
+ * @param volume volume et {@code pitch}, pour SOUND
+ * @param fadeIn {@code stay} et {@code fadeOut} compris, en ticks, pour TITLE et SUBTITLE
+ */
+public record RewardAction(ActionType type, String value, float volume, float pitch, int fadeIn, int stay, int fadeOut) {
 
-    public RewardAction(ActionType type, String value, float volume, float pitch, int fadeIn, int stay, int fadeOut) {
-        this.type = type;
-        this.value = value;
-        this.volume = volume;
-        this.pitch = pitch;
-        this.fadeIn = fadeIn;
-        this.stay = stay;
-        this.fadeOut = fadeOut;
-    }
+    public enum ActionType {
+        MESSAGE, COMMAND, SOUND, TITLE, SUBTITLE;
 
-    public ActionType getType() {
-        return type;
-    }
-
-    public String getValue() {
-        return value;
-    }
-
-    public float getVolume() {
-        return volume;
-    }
-
-    public float getPitch() {
-        return pitch;
-    }
-
-    public int getFadeIn() {
-        return fadeIn;
-    }
-
-    public int getStay() {
-        return stay;
-    }
-
-    public int getFadeOut() {
-        return fadeOut;
+        /** Insensible à la casse ; null pour un nom inconnu ou absent. */
+        static ActionType of(String name) {
+            for (ActionType type : values()) {
+                if (type.name().equals(name == null ? null : name.trim().toUpperCase(Locale.ROOT))) {
+                    return type;
+                }
+            }
+            return null;
+        }
     }
 }

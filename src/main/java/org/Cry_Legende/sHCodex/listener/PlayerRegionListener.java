@@ -13,7 +13,7 @@ import org.Cry_Legende.sHCodex.config.RegionConfig;
 import org.Cry_Legende.sHCodex.config.RewardAction;
 import org.Cry_Legende.sHCodex.playerdata.PlayerData;
 import org.Cry_Legende.sHCodex.util.ChatUtil;
-import net.kyori.adventure.text.Component;
+import org.Cry_Legende.socle.NomsJeu;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -75,13 +75,10 @@ public class PlayerRegionListener implements Listener {
             return;
         }
         for (RegionConfig zone : zonesAt(to)) {
-            if (!playerData.hasDiscovered(zone.getId()) && canDiscover(player, zone)) {
+            if (!playerData.hasDiscovered(zone.id()) && canDiscover(player, zone)) {
                 event.setCancelled(true);
-                player.sendMessage(cfg.message("teleportation-voyageur",
-                        "&7&l« &c&lSH &8&l» &7Ce lieu du &c/codex&7 n'est pas encore découvert, il faut le rejoindre &cà pied&7."));
-                String host = cfg.message("teleportation-hote",
-                        "&7&l« &c&lSH &8&l» &c{player} &7n'a pas encore découvert ce lieu du &c/codex&7, emmenez-le &cà pied&7.")
-                        .replace("{player}", player.getName());
+                player.sendMessage(cfg.message("teleportation-voyageur"));
+                String host = cfg.message("teleportation-hote").replace("{player}", player.getName());
                 hosts.forEach(h -> h.sendMessage(host));
                 return;
             }
@@ -96,7 +93,7 @@ public class PlayerRegionListener implements Listener {
         List<RegionConfig> out = new ArrayList<>();
         for (ProtectedRegion wgRegion : applicable) {
             for (RegionConfig regionConfig : plugin.getConfigManager().getRegionsByWorldGuardId(wgRegion.getId())) {
-                if (worldName.equalsIgnoreCase(regionConfig.getWorldName())) {
+                if (worldName.equalsIgnoreCase(regionConfig.worldName())) {
                     out.add(regionConfig);
                 }
             }
@@ -105,7 +102,7 @@ public class PlayerRegionListener implements Listener {
     }
 
     private static boolean canDiscover(Player player, RegionConfig zone) {
-        return player.hasPermission("shcodex.discover." + zone.getId()) || player.hasPermission("shcodex.discover.*");
+        return player.hasPermission("shcodex.discover." + zone.id()) || player.hasPermission("shcodex.discover.*");
     }
 
     // MONITOR + ignoreCancelled : on lit la position d'arrivée, valable seulement si le déplacement a bien lieu
@@ -142,9 +139,9 @@ public class PlayerRegionListener implements Listener {
 
         for (ProtectedRegion wgRegion : applicableRegions) {
             for (RegionConfig regionConfig : cfg.getRegionsByWorldGuardId(wgRegion.getId())) {
-                String codexRegionId = regionConfig.getId();
+                String codexRegionId = regionConfig.id();
 
-                if (worldName.equalsIgnoreCase(regionConfig.getWorldName())
+                if (worldName.equalsIgnoreCase(regionConfig.worldName())
                         && !playerData.hasDiscovered(codexRegionId) // le cas courant (zone déjà découverte) ne coûte rien de plus
                         && (player.hasPermission("shcodex.discover." + codexRegionId) || player.hasPermission("shcodex.discover.*"))
                         && playerData.discoverRegion(codexRegionId)) { // une seule découverte, même si deux fils s'y trouvent
@@ -174,47 +171,38 @@ public class PlayerRegionListener implements Listener {
 
     private void executeRewards(Player player, RegionConfig regionConfig) {
         boolean papi = Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI");
-        for (RewardAction action : regionConfig.getRewards()) {
-            String value = action.getValue();
-
-            if (papi) {
-                value = PlaceholderAPI.setPlaceholders(player, value);
-            }
-
+        for (RewardAction action : region.rewards()) {
+            String value = papi ? PlaceholderAPI.setPlaceholders(player, action.value()) : action.value();
             value = value.replace("{player}", player.getName())
-                .replace("{region_name}", regionConfig.getDisplayName())
-                .replace("{region_id}", regionConfig.getId());
+                .replace("{region_name}", region.displayName())
+                .replace("{region_id}", region.id());
+            try {
+                executeReward(player, action, value);
+            } catch (RuntimeException e) {
+                // Le lieu est déjà découvert : une commande en échec ne doit pas priver le joueur des récompenses suivantes
+                plugin.getLogger().warning("Région " + region.id() + ", récompense en échec « " + value + " » : " + e.getMessage());
+            }
+        }
+    }
 
-            switch (action.getType()) {
-                case MESSAGE:
-                    player.sendMessage(ChatUtil.colorize(value));
-                    break;
-                case COMMAND:
-                    Bukkit.dispatchCommand(Bukkit.getConsoleSender(), value);
-                    break;
-                case SOUND:
-                    Sound sound = ConfigManager.sound(value);
-                    if (sound != null) {
-                        player.playSound(player.getLocation(), sound, action.getVolume(), action.getPitch());
-                    } else {
-                        plugin.getLogger().warning("Invalid sound name in rewards for region " + regionConfig.getId() + ": " + value);
-                    }
-                    break;
-                case TITLE:
-                case SUBTITLE:
-                    String title = "";
-                    String subtitle = "";
-                    if (value.contains(";")) {
-                        String[] parts = value.split(";", 2);
-                        title = parts[0];
-                        subtitle = parts[1];
-                    } else {
-                        if (action.getType() == RewardAction.ActionType.TITLE) title = value;
-                        else subtitle = value;
-                    }
-                    player.showTitle(Title.title(ChatUtil.component(title), ChatUtil.component(subtitle),
-                        Title.Times.times(ticks(action.getFadeIn()), ticks(action.getStay()), ticks(action.getFadeOut()))));
-                    break;
+    private static void executeReward(Player player, RewardAction action, String value) {
+        switch (action.type()) {
+            case MESSAGE -> player.sendMessage(ChatUtil.colorize(value));
+            case COMMAND -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), value);
+            case SOUND -> {
+                Sound sound = NomsJeu.son(value, null, null);
+                if (sound != null) {
+                    player.playSound(player.getLocation(), sound, action.volume(), action.pitch());
+                }
+            }
+            case TITLE, SUBTITLE -> {
+                // « titre;sous-titre », ou une seule des deux lignes
+                String[] parts = value.split(";", 2);
+                boolean alone = parts.length == 1;
+                String title = alone && action.type() == RewardAction.ActionType.SUBTITLE ? "" : parts[0];
+                String subtitle = alone ? action.type() == RewardAction.ActionType.SUBTITLE ? value : "" : parts[1];
+                player.showTitle(Title.title(ChatUtil.component(title), ChatUtil.component(subtitle),
+                    Title.Times.times(ticks(action.fadeIn()), ticks(action.stay()), ticks(action.fadeOut()))));
             }
         }
     }

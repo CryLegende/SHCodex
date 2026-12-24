@@ -11,10 +11,12 @@ import org.bukkit.entity.Player;
 import org.bukkit.util.StringUtil;
 import org.jetbrains.annotations.NotNull;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.nio.charset.StandardCharsets;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -29,12 +31,12 @@ public class CodexAdminCommand {
 
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
         if (!sender.hasPermission("shcodex.admin")) {
-            sender.sendMessage(plugin.getConfigManager().getNoPermissionMessage());
+            sender.sendMessage(plugin.getConfigManager().message("no-permission"));
             return true;
         }
 
         if (args.length < 3) {
-            sender.sendMessage(plugin.getConfigManager().getAdminUsageMessage());
+            sender.sendMessage(plugin.getConfigManager().message("admin.usage"));
             return true;
         }
 
@@ -42,7 +44,7 @@ public class CodexAdminCommand {
         OfflinePlayer target = resolveTarget(playerName);
 
         if (!target.hasPlayedBefore() && !target.isOnline()) {
-            sender.sendMessage(plugin.getConfigManager().getAdminPlayerNotFoundMessage().replace("{player}", playerName));
+            sender.sendMessage(plugin.getConfigManager().message("admin.player-not-found").replace("{player}", playerName));
             return true;
         }
 
@@ -52,7 +54,7 @@ public class CodexAdminCommand {
         plugin.getPlayerDataManager().loadPlayerData(target.getUniqueId()); // S'assure que les données (même offline) sont chargées
         PlayerData playerData = plugin.getPlayerDataManager().getPlayerData(target.getUniqueId());
 
-        String action = args[2].toLowerCase();
+        String action = args[2].toLowerCase(Locale.ROOT);
 
         switch (action) {
             case "list":
@@ -68,7 +70,7 @@ public class CodexAdminCommand {
                 break;
 
             default:
-                sender.sendMessage(plugin.getConfigManager().getAdminUsageMessage());
+                sender.sendMessage(plugin.getConfigManager().message("admin.usage"));
                 break;
         }
 
@@ -89,7 +91,7 @@ public class CodexAdminCommand {
         if (online != null) {
             return online;
         }
-        // Le cache de pseudos rétablit la casse exacte, qui change l'UUID hors ligne (jamais de requête réseau)
+        // Déjà venu et encore dans le cache de pseudos : son vrai UUID, celui d'un joueur Bedrock compris (jamais de requête réseau)
         OfflinePlayer cached = Bukkit.getOfflinePlayerIfCached(playerName);
         String exactName = cached != null && cached.getName() != null ? cached.getName() : playerName;
         return Bukkit.getOfflinePlayer(UUID.nameUUIDFromBytes(("OfflinePlayer:" + exactName).getBytes(StandardCharsets.UTF_8)));
@@ -100,43 +102,43 @@ public class CodexAdminCommand {
         int discoveredCount = playerData.getDiscoveredCount();
         int totalCount = allRegions.size();
 
-        String header = plugin.getConfigManager().getAdminListHeader()
+        String header = plugin.getConfigManager().message("admin.list-header")
             .replace("{player}", playerName)
             .replace("{discovered}", String.valueOf(discoveredCount))
             .replace("{total}", String.valueOf(totalCount));
         sender.sendMessage(header);
 
         allRegions.values().stream()
-            .sorted((r1, r2) -> r1.getId().compareToIgnoreCase(r2.getId()))
+            .sorted(Comparator.comparing(RegionConfig::id, String.CASE_INSENSITIVE_ORDER))
             .forEach(region -> {
                 String message;
-                if (playerData.hasDiscovered(region.getId())) {
-                    message = plugin.getConfigManager().getAdminListFormatDiscovered();
+                if (playerData.hasDiscovered(region.id())) {
+                    message = plugin.getConfigManager().message("admin.list-format-discovered");
                 } else {
-                    message = plugin.getConfigManager().getAdminListFormatUndiscovered();
+                    message = plugin.getConfigManager().message("admin.list-format-undiscovered");
                 }
-                sender.sendMessage(message.replace("{region_name}", region.getDisplayName()));
+                sender.sendMessage(message.replace("{region_name}", region.displayName()));
             });
     }
 
     private void handleUnlock(CommandSender sender, OfflinePlayer target, String targetName, PlayerData playerData, String[] args) {
         if (args.length < 4) {
-            sender.sendMessage(plugin.getConfigManager().getAdminUsageMessage());
+            sender.sendMessage(plugin.getConfigManager().message("admin.usage"));
             return;
         }
         String regionId = args[3];
         RegionConfig regionConfig = plugin.getConfigManager().getRegionConfig(regionId);
 
         if (regionConfig == null) {
-            sender.sendMessage(plugin.getConfigManager().getAdminRegionNotFoundMessage().replace("{region_id}", regionId));
+            sender.sendMessage(plugin.getConfigManager().message("admin.region-not-found").replace("{region_id}", regionId));
             return;
         }
 
         // découverte et test d'un seul coup : si le joueur entre dans la zone au même moment, un seul des deux compte
         if (!playerData.discoverRegion(regionId)) {
-            sender.sendMessage(plugin.getConfigManager().getAdminAlreadyUnlockedMessage()
+            sender.sendMessage(plugin.getConfigManager().message("admin.already-unlocked")
                 .replace("{player}", targetName)
-                .replace("{region_name}", regionConfig.getDisplayName()));
+                .replace("{region_name}", regionConfig.displayName()));
             return;
         }
 
@@ -144,28 +146,28 @@ public class CodexAdminCommand {
         plugin.getPlayerDataManager().regionUnlocked(target.getUniqueId(), regionId); // Sauvegarde immédiate
         plugin.getStatsManager().saveStats(); // Sauvegarde immédiate
 
-        sender.sendMessage(plugin.getConfigManager().getAdminUnlockSuccessMessage()
+        sender.sendMessage(plugin.getConfigManager().message("admin.unlock-success")
             .replace("{player}", targetName)
-            .replace("{region_name}", regionConfig.getDisplayName()));
+            .replace("{region_name}", regionConfig.displayName()));
     }
 
     private void handleLock(CommandSender sender, OfflinePlayer target, String targetName, PlayerData playerData, String[] args) {
         if (args.length < 4) {
-            sender.sendMessage(plugin.getConfigManager().getAdminUsageMessage());
+            sender.sendMessage(plugin.getConfigManager().message("admin.usage"));
             return;
         }
         String regionId = args[3];
         RegionConfig regionConfig = plugin.getConfigManager().getRegionConfig(regionId);
 
         if (regionConfig == null) {
-            sender.sendMessage(plugin.getConfigManager().getAdminRegionNotFoundMessage().replace("{region_id}", regionId));
+            sender.sendMessage(plugin.getConfigManager().message("admin.region-not-found").replace("{region_id}", regionId));
             return;
         }
 
         if (!playerData.undiscoverRegion(regionId)) {
-            sender.sendMessage(plugin.getConfigManager().getAdminNotYetUnlockedMessage()
+            sender.sendMessage(plugin.getConfigManager().message("admin.not-yet-unlocked")
                 .replace("{player}", targetName)
-                .replace("{region_name}", regionConfig.getDisplayName()));
+                .replace("{region_name}", regionConfig.displayName()));
             return;
         }
 
@@ -173,9 +175,9 @@ public class CodexAdminCommand {
         plugin.getPlayerDataManager().regionLocked(target.getUniqueId(), regionId); // Sauvegarde immédiate
         plugin.getStatsManager().saveStats(); // Sauvegarde immédiate
 
-        sender.sendMessage(plugin.getConfigManager().getAdminLockSuccessMessage()
+        sender.sendMessage(plugin.getConfigManager().message("admin.lock-success")
             .replace("{player}", targetName)
-            .replace("{region_name}", regionConfig.getDisplayName()));
+            .replace("{region_name}", regionConfig.displayName()));
     }
 
     public List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String alias, @NotNull String[] args) {
