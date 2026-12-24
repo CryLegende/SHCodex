@@ -55,7 +55,7 @@ sons:
     pitch: 1.0
 
 messages:
-  no-permission: "&8&l« &f&lSH &8&l» &fCommande inconnue, essayer autre chose"
+  no-permission: "&7&l« &f&lSH &8&l» &fCommande inconnue, essayez autre chose."
   reload: "&7&l« &a&lSH &8&l» &7Configuration de &aSHCodex &7rechargée &aavec succès"
   # /codex reload avec un fichier invalide : rien n'a changé. {error} = le fichier et l'erreur.
   reload-error: "&7&l« &c&lSH &8&l» &7Rien n'a changé, fichier invalide : &c{error}"
