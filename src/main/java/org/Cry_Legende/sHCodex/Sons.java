@@ -3,6 +3,7 @@ package org.Cry_Legende.sHCodex;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;

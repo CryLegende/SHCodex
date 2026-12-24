@@ -1,7 +1,7 @@
 package org.Cry_Legende.sHCodex.config;
 
-import org.Cry_Legende.sHCodex.FichierConfig;
-import org.Cry_Legende.sHCodex.NomsJeu;
+import org.Cry_Legende.socle.FichierConfig;
+import org.Cry_Legende.socle.NomsJeu;
 import org.Cry_Legende.sHCodex.SHCodex;
 import org.Cry_Legende.sHCodex.util.ChatUtil;
 import org.bukkit.Material;
