@@ -1,12 +1,12 @@
 package org.Cry_Legende.sHCodex.menu;
 
-import me.clip.placeholderapi.PlaceholderAPI;
 import org.Cry_Legende.sHCodex.SHCodex;
 import org.Cry_Legende.sHCodex.config.MenuItemConfig;
 import org.Cry_Legende.sHCodex.config.RegionConfig;
 import org.Cry_Legende.sHCodex.playerdata.PlayerData;
 import org.Cry_Legende.sHCodex.util.ChatUtil;
 import org.Cry_Legende.sHCodex.util.ItemBuilder;
+import org.Cry_Legende.socle.Variables;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -75,7 +75,7 @@ public class MenuManager {
             .replace("{page}", String.valueOf(page + 1))
             .replace("{max_pages}", String.valueOf(totalPages));
         if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
-            title = PlaceholderAPI.setPlaceholders(player, title);
+            title = Variables.remplacer(player, title);
         }
 
         CodexMenuHolder holder = new CodexMenuHolder();
@@ -161,10 +161,10 @@ public class MenuManager {
                 }
 
                 if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
-                    itemName = PlaceholderAPI.setPlaceholders(player, itemName);
+                    itemName = Variables.remplacer(player, itemName);
                     // Une ligne faite de placeholders qui ne donnent rien disparaît ; une ligne vide écrite exprès reste.
                     itemLore = itemLore.stream()
-                        .map(l -> new String[]{l, PlaceholderAPI.setPlaceholders(player, l)})
+                        .map(l -> new String[]{l, Variables.remplacer(player, l)})
                         .filter(l -> l[0].equals(l[1]) || !ChatUtil.stripColors(ChatUtil.colorize(l[1])).isBlank())
                         .map(l -> l[1])
                         .collect(Collectors.toList());
@@ -202,7 +202,7 @@ public class MenuManager {
             return false;
         }
         String resolved = Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")
-            ? PlaceholderAPI.setPlaceholders(player, condition) : condition;
+            ? Variables.remplacer(player, condition) : condition;
         return org.Cry_Legende.sHCodex.util.Condition.met(resolved);
     }
 }

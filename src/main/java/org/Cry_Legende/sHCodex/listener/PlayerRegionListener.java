@@ -6,7 +6,6 @@ import com.sk89q.worldguard.protection.ApplicableRegionSet;
 import com.sk89q.worldguard.protection.regions.ProtectedRegion;
 import com.sk89q.worldguard.protection.regions.RegionContainer;
 import com.sk89q.worldguard.protection.regions.RegionQuery;
-import me.clip.placeholderapi.PlaceholderAPI;
 import org.Cry_Legende.sHCodex.SHCodex;
 import org.Cry_Legende.sHCodex.config.ConfigManager;
 import org.Cry_Legende.sHCodex.config.RegionConfig;
@@ -15,6 +14,7 @@ import org.Cry_Legende.sHCodex.playerdata.PlayerData;
 import org.Cry_Legende.sHCodex.util.ChatUtil;
 import org.Cry_Legende.socle.NomsJeu;
 import net.kyori.adventure.title.Title;
+import org.Cry_Legende.socle.Variables;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Sound;
@@ -172,7 +172,7 @@ public class PlayerRegionListener implements Listener {
     private void executeRewards(Player player, RegionConfig region) {
         boolean papi = Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI");
         for (RewardAction action : region.rewards()) {
-            String value = papi ? PlaceholderAPI.setPlaceholders(player, action.value()) : action.value();
+            String value = papi ? Variables.remplacer(player, action.value()) : action.value();
             value = value.replace("{player}", player.getName())
                 .replace("{region_name}", region.displayName())
                 .replace("{region_id}", region.id());
