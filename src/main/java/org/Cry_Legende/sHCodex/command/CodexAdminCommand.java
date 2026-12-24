@@ -93,6 +93,10 @@ public class CodexAdminCommand {
         }
         // Déjà venu et encore dans le cache de pseudos : son vrai UUID, celui d'un joueur Bedrock compris (jamais de requête réseau)
         OfflinePlayer cached = Bukkit.getOfflinePlayerIfCached(playerName);
+        if (cached != null && cached.hasPlayedBefore()) {
+            return cached;
+        }
+        // Le cache rétablit la casse exacte, qui change l'UUID hors ligne
         String exactName = cached != null && cached.getName() != null ? cached.getName() : playerName;
         return Bukkit.getOfflinePlayer(UUID.nameUUIDFromBytes(("OfflinePlayer:" + exactName).getBytes(StandardCharsets.UTF_8)));
     }
