@@ -2,9 +2,12 @@ package org.Cry_Legende.sHCodex.placeholder;
 
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import org.Cry_Legende.sHCodex.SHCodex;
+import org.Cry_Legende.sHCodex.config.RegionConfig;
 import org.Cry_Legende.sHCodex.playerdata.PlayerData;
 import org.bukkit.OfflinePlayer;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.Map;
 
 public class SHCodexExpansion extends PlaceholderExpansion {
 
@@ -35,39 +38,26 @@ public class SHCodexExpansion extends PlaceholderExpansion {
     }
 
     @Override
-    public String onRequest(OfflinePlayer offlinePlayer, @NotNull String params) {
-        if (offlinePlayer == null || !offlinePlayer.isOnline()) {
-            return null;
-        }
-        PlayerData playerData = plugin.getPlayerDataManager().getPlayerData(offlinePlayer.getUniqueId());
-        if (playerData == null) {
-            return "PlayerData N/A";
-        }
-
-        if (params.equalsIgnoreCase("discovered_count")) {
-            return String.valueOf(playerData.getDiscoveredRegions().size());
-        }
-
+    public String onRequest(OfflinePlayer player, @NotNull String params) {
+        Map<String, RegionConfig> regions = plugin.getConfigManager().getRegionConfigs();
         if (params.equalsIgnoreCase("total_count")) {
-            return String.valueOf(plugin.getConfigManager().getRegionConfigs().size());
+            return String.valueOf(regions.size());
         }
-
-        if (params.startsWith("is_discovered_")) {
-            String regionId = params.substring("is_discovered_".length());
-            if (plugin.getConfigManager().getRegionConfig(regionId) == null) {
-                return "Invalid Region"; // La région n'existe pas dans la config
-            }
-            return playerData.hasDiscovered(regionId) ? "true" : "false";
-        }
-
         if (params.startsWith("name_")) { // %shcodex_name_<region_id>%
-            String regionId = params.substring("name_".length());
-            if (plugin.getConfigManager().getRegionConfig(regionId) != null) {
-                return plugin.getConfigManager().getRegionConfig(regionId).getDisplayName();
-            }
-            return "Unknown Region";
+            RegionConfig region = regions.get(params.substring("name_".length()));
+            return region == null ? "" : region.displayName();
         }
 
+        // Ce qui suit dépend du joueur : vide s'il n'est pas connecté, ou pas encore chargé
+        PlayerData playerData = player == null ? null : plugin.getPlayerDataManager().getPlayerData(player.getUniqueId());
+        if (params.equalsIgnoreCase("discovered_count")) {
+            return playerData == null ? "" : String.valueOf(playerData.countAmong(regions.keySet()));
+        }
+        if (params.startsWith("is_discovered_")) {
+            // Un lieu qui n'est pas dans regions.yml n'est ni découvert ni à découvrir
+            String regionId = params.substring("is_discovered_".length());
+            return playerData == null || !regions.containsKey(regionId) ? "" : String.valueOf(playerData.hasDiscovered(regionId));
+        }
         return null; // Placeholder non reconnu
     }
 }

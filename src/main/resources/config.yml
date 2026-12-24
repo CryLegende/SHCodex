@@ -13,7 +13,11 @@
 #
 # Permissions : shcodex.use (tous), shcodex.admin (op), shcodex.discover.* (tous) ou shcodex.discover.<région>.
 #
-# Placeholders : %shcodex_discovered_count%, %shcodex_total_count%, %shcodex_is_discovered_<région>%, %shcodex_name_<région>%.
+# Placeholders (PlaceholderAPI), <région> = la clé de la région dans regions.yml :
+#   %shcodex_discovered_count%          Régions de regions.yml que le joueur a découvertes.
+#   %shcodex_total_count%               Régions de regions.yml.
+#   %shcodex_is_discovered_<région>%    true ou false ; vide si la région n'est pas dans regions.yml.
+#   %shcodex_name_<région>%             Son nom affiché, avec ses couleurs.
 #
 # ======================================================================== #
 
@@ -78,8 +82,3 @@ messages:
     list-header: "&6--- Codex de {player} ({discovered}/{total}) ---"
     list-format-discovered: "&e✔ {region_name}"
     list-format-undiscovered: "&c✖ {region_name}"
-    
-# %shcodex_discovered_count%           - Affiche le nombre total de régions que le joueur a découvertes.
-# %shcodex_total_count%                - Affiche le nombre total de régions configurées et disponibles à la découverte dans le plugin (basé sur regions.yml).
-# %shcodex_is_discovered_<ID_REGION>%  - Vérifie si le joueur a découvert une région spécifique. <ID_REGION> doit être remplacé par l'ID interne de la région tel que défini dans regions.yml (par exemple, spawn, grotte).
-# %shcodex_name_<ID_REGION>%           - Affiche le nom d'affichage (formaté avec les couleurs) d'une région spécifique. <ID_REGION> doit être remplacé par l'ID interne de la région.

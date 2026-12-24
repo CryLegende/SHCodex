@@ -60,4 +60,13 @@ class PlayerDataTest {
         assertFalse(data.hasDiscoveredAll(Set.of("a", "b", "c")));
         assertTrue(data.hasDiscoveredAll(Set.of()));
     }
+
+    /** Le codex affiche « 20/20 » : une région de fête retirée de regions.yml ne fait pas passer un joueur à « 21/20 ». */
+    @Test
+    void seulesLesRegionsDuFichierSontComptees() {
+        PlayerData data = new PlayerData(Map.of("henri", 1L, "nether", 2L, "christmas", 3L));
+        assertEquals(3, data.getDiscoveredCount());
+        assertEquals(2, data.countAmong(Set.of("henri", "nether", "grotte")));
+        assertEquals(0, data.countAmong(Set.of()));
+    }
 }

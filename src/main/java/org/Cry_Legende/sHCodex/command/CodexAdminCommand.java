@@ -99,7 +99,7 @@ public class CodexAdminCommand {
 
     private void handleList(CommandSender sender, String playerName, PlayerData playerData) {
         Map<String, RegionConfig> allRegions = plugin.getConfigManager().getRegionConfigs();
-        int discoveredCount = playerData.getDiscoveredCount();
+        int discoveredCount = playerData.countAmong(allRegions.keySet());
         int totalCount = allRegions.size();
 
         String header = plugin.getConfigManager().message("admin.list-header")

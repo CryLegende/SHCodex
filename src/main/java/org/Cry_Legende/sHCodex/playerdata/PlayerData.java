@@ -3,7 +3,6 @@ package org.Cry_Legende.sHCodex.playerdata;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class PlayerData {
@@ -37,16 +36,21 @@ public class PlayerData {
         return discoveredRegions.get(regionId);
     }
 
-    public Set<String> getDiscoveredRegions() {
-        return discoveredRegions.keySet(); // Retourne une vue des clés
-    }
-
     public Map<String, Long> getDiscoveredRegionsWithTimestamps() {
         return new HashMap<>(discoveredRegions); // Retourne une copie de la map
     }
 
     public int getDiscoveredCount() {
         return discoveredRegions.size();
+    }
+
+    /** Combien de ces régions sont découvertes : une région retirée de regions.yml (fin d'une fête) n'est plus comptée. */
+    public int countAmong(Collection<String> regionIds) {
+        int count = 0;
+        for (String regionId : regionIds) {
+            if (discoveredRegions.containsKey(regionId)) count++;
+        }
+        return count;
     }
 
     /** Toutes ces régions sont-elles déjà découvertes ? */
