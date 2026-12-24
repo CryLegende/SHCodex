@@ -143,7 +143,7 @@ public class CodexAdminCommand {
         }
 
         plugin.getStatsManager().incrementDiscoveryCount(regionId);
-        plugin.getPlayerDataManager().regionUnlocked(target.getUniqueId(), regionId); // Sauvegarde immédiate
+        plugin.getPlayerDataManager().savePlayerData(target.getUniqueId()); // Sauvegarde immédiate
         plugin.getStatsManager().saveStats(); // Sauvegarde immédiate
 
         sender.sendMessage(plugin.getConfigManager().message("admin.unlock-success")
@@ -172,7 +172,7 @@ public class CodexAdminCommand {
         }
 
         plugin.getStatsManager().decrementDiscoveryCount(regionId);
-        plugin.getPlayerDataManager().regionLocked(target.getUniqueId(), regionId); // Sauvegarde immédiate
+        plugin.getPlayerDataManager().savePlayerData(target.getUniqueId()); // Sauvegarde immédiate
         plugin.getStatsManager().saveStats(); // Sauvegarde immédiate
 
         sender.sendMessage(plugin.getConfigManager().message("admin.lock-success")

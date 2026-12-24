@@ -34,14 +34,7 @@ public class StatsManager {
      * Charge les statistiques depuis le fichier stats.yml.
      */
     public void loadStats() {
-        if (!statsFile.exists()) {
-            try {
-                statsFile.createNewFile();
-            } catch (IOException e) {
-                plugin.getLogger().log(Level.SEVERE, "Could not create stats.yml", e);
-            }
-        }
-        FileConfiguration statsConfig = YamlConfiguration.loadConfiguration(statsFile);
+        FileConfiguration statsConfig = Fichiers.lire(statsFile, plugin.getLogger());
         recalculated = statsConfig.getBoolean("stats-recalculated", false);
         Map<String, Integer> loaded = new ConcurrentHashMap<>();
         if (statsConfig.isConfigurationSection("discovery-counts")) {
@@ -87,7 +80,7 @@ public class StatsManager {
         try {
             Fichiers.ecrireAtomique(statsFile.toPath(), out.saveToString());
         } catch (IOException e) {
-            plugin.getLogger().log(Level.SEVERE, "Could not save stats.yml", e);
+            plugin.getLogger().log(Level.SEVERE, "Impossible d'écrire stats.yml", e);
         }
     }
 
@@ -106,17 +99,16 @@ public class StatsManager {
      */
     public void performInitialCalculation() {
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            plugin.getLogger().info("Starting a full scan of player data to build initial stats. This may take a moment...");
+            plugin.getLogger().info("Comptage des découvertes de tous les joueurs, une seule fois (stats.yml est neuf).");
 
             File playerDataFolder = new File(plugin.getDataFolder(), "playerdata");
             if (!playerDataFolder.exists() || !playerDataFolder.isDirectory()) {
-                plugin.getLogger().warning("PlayerData folder not found. Cannot calculate initial stats.");
+                plugin.getLogger().warning("Le dossier playerdata manque : les découvertes ne peuvent pas être comptées.");
                 return;
             }
 
             File[] playerFiles = playerDataFolder.listFiles((dir, name) -> name.endsWith(".yml"));
             if (playerFiles == null || playerFiles.length == 0) {
-                plugin.getLogger().info("No player data files found. Initial stats calculation skipped.");
                 markCalculationAsDone(); // On le marque comme fait même s'il n'y a personne pour ne pas réessayer.
                 return;
             }
@@ -139,7 +131,7 @@ public class StatsManager {
                 discoveryCounts.putAll(newCounts);
                 markCalculationAsDone();
                 saveStatsNow();
-                plugin.getLogger().info("Successfully calculated and saved initial stats for " + discoveryCounts.size() + " regions from " + playerFiles.length + " player files.");
+                plugin.getLogger().info("Découvertes comptées : " + discoveryCounts.size() + " région(s), " + playerFiles.length + " joueur(s).");
             });
         });
     }

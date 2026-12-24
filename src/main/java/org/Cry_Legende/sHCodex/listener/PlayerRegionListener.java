@@ -149,7 +149,7 @@ public class PlayerRegionListener implements Listener {
                     plugin.getStatsManager().saveStats();
                     // Le fichier du joueur suit le compteur : sans cela, un arrêt brutal ferait perdre la
                     // découverte (récompensée et comptée une seconde fois à la reconnexion)
-                    plugin.getPlayerDataManager().regionDiscovered(player.getUniqueId(), codexRegionId);
+                    plugin.getPlayerDataManager().savePlayerDataAsync(player.getUniqueId());
 
                     giveRewards(player, regionConfig);
                 }
@@ -169,7 +169,7 @@ public class PlayerRegionListener implements Listener {
         }
     }
 
-    private void executeRewards(Player player, RegionConfig regionConfig) {
+    private void executeRewards(Player player, RegionConfig region) {
         boolean papi = Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI");
         for (RewardAction action : region.rewards()) {
             String value = papi ? PlaceholderAPI.setPlaceholders(player, action.value()) : action.value();

@@ -44,7 +44,7 @@ Utilisé sur : **Opale**.
 
 ## Données
 
-Chaque découverte est écrite tout de suite dans `playerdata/<uuid>.yml`, par remplacement du fichier (un arrêt brutal pendant l'écriture laisse l'ancien intact, le joueur n'est pas récompensé une seconde fois). `stats.yml` (joueurs par région) est écrit quelques secondes après une découverte, en une fois pour toutes celles de l'intervalle, et à l'arrêt. Les récompenses sont jouées sur le fil principal du serveur ; un déplacement dans un monde qui n'a aucune zone dans `regions.yml` n'interroge pas WorldGuard.
+Chaque découverte est écrite tout de suite dans `playerdata/<uuid>.yml`, par remplacement du fichier (un arrêt brutal pendant l'écriture laisse l'ancien intact, le joueur n'est pas récompensé une seconde fois). `stats.yml` (joueurs par région) est écrit quelques secondes après une découverte, en une fois pour toutes celles de l'intervalle, et à l'arrêt. Rendu illisible par une faute à la main, un de ces fichiers est gardé sous le nom `<fichier>.illisible`, jamais écrasé. Les récompenses sont jouées sur le fil principal du serveur ; un déplacement dans un monde qui n'a aucune zone dans `regions.yml` n'interroge pas WorldGuard.
 
 ## Un lieu découvert
 

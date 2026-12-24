@@ -4,7 +4,6 @@ import org.Cry_Legende.sHCodex.SHCodex;
 import org.Cry_Legende.sHCodex.util.Fichiers;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -63,13 +62,8 @@ public class PlayerDataManager implements Listener {
             return;
         }
 
-        YamlConfiguration playerConfig = new YamlConfiguration();
-        try {
-            playerConfig.load(playerFile);
-        } catch (IOException | InvalidConfigurationException e) {
-            // Fichier illisible : le joueur repart sans région ; il faut le signaler, ses récompenses seraient redonnées
-            plugin.getLogger().log(Level.SEVERE, "Fichier du joueur illisible, lu vide : " + playerFile.getName() + " (" + e.getMessage() + ")");
-        }
+        // Illisible : le joueur repart sans région (ses récompenses seraient redonnées), son fichier est gardé et c'est dit
+        YamlConfiguration playerConfig = Fichiers.lire(playerFile, plugin.getLogger());
         Map<String, Long> discoveredRegions = new HashMap<>();
         ConfigurationSection discoveredSection = playerConfig.getConfigurationSection("discovered-regions");
         if (discoveredSection != null) {
@@ -79,7 +73,6 @@ public class PlayerDataManager implements Listener {
         }
         // putIfAbsent : ne remplace pas des données chargées entre-temps sur un autre thread
         playerDataMap.putIfAbsent(uuid, new PlayerData(discoveredRegions));
-        plugin.getLogger().fine("Loaded player data for " + uuid.toString());
     }
 
     /**
@@ -120,9 +113,8 @@ public class PlayerDataManager implements Listener {
             // remplacement atomique : un arrêt brutal pendant l'écriture ne laisse pas un fichier tronqué, dont le
             // joueur repartirait sans région (et serait récompensé une seconde fois)
             Fichiers.ecrireAtomique(playerFile.toPath(), playerConfig.saveToString());
-            plugin.getLogger().fine("Saved player data for " + uuid.toString());
         } catch (IOException e) {
-            plugin.getLogger().log(Level.SEVERE, "Could not save player data for " + uuid, e);
+            plugin.getLogger().log(Level.SEVERE, "Impossible d'écrire les découvertes de " + uuid, e);
         }
     }
 
@@ -143,7 +135,6 @@ public class PlayerDataManager implements Listener {
      */
     public void unloadPlayerData(UUID uuid) {
         playerDataMap.remove(uuid);
-        plugin.getLogger().fine("Unloaded player data for " + uuid.toString());
     }
 
 
@@ -174,20 +165,5 @@ public class PlayerDataManager implements Listener {
                 }
             });
         });
-    }
-
-    /** Une région vient d'être découverte en jeu : écrite dans le fichier du joueur. */
-    public void regionDiscovered(UUID uuid, String regionId) {
-        savePlayerDataAsync(uuid);
-    }
-
-    /** Une région vient d'être débloquée par un administrateur. */
-    public void regionUnlocked(UUID uuid, String regionId) {
-        savePlayerData(uuid);
-    }
-
-    /** Une région vient d'être reverrouillée par un administrateur. */
-    public void regionLocked(UUID uuid, String regionId) {
-        savePlayerData(uuid);
     }
 }
