@@ -1,9 +1,5 @@
 package org.Cry_Legende.sHCodex;
 
-import com.sk89q.worldguard.WorldGuard;
-import com.sk89q.worldguard.protection.flags.StateFlag;
-import com.sk89q.worldguard.protection.flags.registry.FlagConflictException;
-import com.sk89q.worldguard.protection.flags.registry.FlagRegistry;
 import org.Cry_Legende.sHCodex.command.CodexCommand;
 import org.Cry_Legende.sHCodex.config.ConfigManager;
 import org.Cry_Legende.sHCodex.listener.MenuListener;
@@ -27,38 +23,12 @@ public class SHCodex extends JavaPlugin {
     private MenuManager menuManager;
     private PlayerDataManager playerDataManager;
     private StatsManager statsManager;
-    private WorldGuard worldGuard;
     private SHCodexExpansion expansion;
     /**
      * Fil principal du serveur, relevé à l'activation. Avec les ticks de mondes en parallèle (DivineMC), les fils des
      * mondes sont aussi des fils de tick : Bukkit.isPrimaryThread() y répond vrai, il ne sert donc pas à les distinguer.
      */
     private volatile Thread serverThread;
-
-    public static StateFlag CODEX_REGION_FLAG;
-
-    @Override
-    public void onLoad() {
-        FlagRegistry registry = WorldGuard.getInstance().getFlagRegistry();
-        String flagName = "shcodex-discoverable";
-        com.sk89q.worldguard.protection.flags.Flag<?> existingFlag = registry.get(flagName);
-
-        if (existingFlag == null) {
-            try {
-                StateFlag flag = new StateFlag(flagName, true);
-                registry.register(flag);
-                CODEX_REGION_FLAG = flag;
-            } catch (FlagConflictException e) {
-                getLogger().log(Level.SEVERE, "A flag conflict occurred while trying to register '" + flagName + "'. This is unexpected.", e);
-            }
-        } else {
-            if (existingFlag instanceof StateFlag) {
-                CODEX_REGION_FLAG = (StateFlag) existingFlag;
-            } else {
-                getLogger().severe("A flag named '" + flagName + "' exists but is not of the correct type (StateFlag)! SHCodex may not function correctly.");
-            }
-        }
-    }
 
     @Override
     public void onEnable() {
@@ -151,9 +121,5 @@ public class SHCodex extends JavaPlugin {
 
     public StatsManager getStatsManager() {
         return statsManager;
-    }
-
-    public WorldGuard getWorldGuard() {
-        return worldGuard;
     }
 }

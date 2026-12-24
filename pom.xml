@@ -70,7 +70,6 @@
             <groupId>me.clip</groupId>
             <artifactId>placeholderapi</artifactId>
         </dependency>
-        <!-- Tests de la base (ignorés sans SH_TEST_DB_URL) -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>

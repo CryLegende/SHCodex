@@ -8,10 +8,14 @@
 #
 # Commandes (alias /shcodex, /regions) :
 #   /codex                                  Ouvre le menu du codex.                       shcodex.use
-#   /codex reload                           Recharge les fichiers de configuration.       shcodex.admin
+#   /codex reload                           Relit config.yml, regions.yml et menu.yml.    shcodex.admin
 #   /codex admin <joueur> <list|unlock|lock> [région]   Voir, débloquer, reverrouiller.   shcodex.admin
 #
-# Permissions : shcodex.use (tous), shcodex.admin (op), shcodex.discover.* (tous) ou shcodex.discover.<région>.
+# Permissions :
+#   shcodex.use                    Ouvrir le menu (tous).
+#   shcodex.admin                  Les commandes d'administration (op).
+#   shcodex.discover.*             Découvrir toutes les régions (tous), ou une seule : shcodex.discover.<région>.
+#   shcodex.teleportation.libre    Téléportation sur un joueur jamais refusée (op).
 #
 # Placeholders (PlaceholderAPI), <région> = la clé de la région dans regions.yml :
 #   %shcodex_discovered_count%          Régions de regions.yml que le joueur a découvertes.
@@ -24,7 +28,6 @@
 # Mondes où la commande /codex ne peut pas être utilisée
 blacklist-worlds:
   - "world_the_end"
-  # - "another_world_blacklisted"
 
 # Zones à découvrir à pied : une téléportation qui arrive sur un autre joueur (/tpa, /tpahere : la position d'arrivée
 # est celle d'un joueur, à « rayon » blocs près) est refusée quand elle mène dans une zone du codex que le voyageur n'a

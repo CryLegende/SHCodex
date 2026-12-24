@@ -1,30 +1,32 @@
 name: SHCodex
 version: '${project.version}'
 main: org.Cry_Legende.sHCodex.SHCodex
-api-version: '1.20'
+api-version: '1.21'
 author: Cry_Legende
 description: Un codex de zones à découvrir avec WorldGuard.
 depend:
-  - WorldGuard # Essentiel pour la détection des régions
+  - WorldGuard
 softdepend:
-  - PlaceholderAPI # Pour les placeholders dans les messages, menus, etc.
+  - PlaceholderAPI
 
 commands:
   codex:
-    description: Ouvre le menu du Codex ou gère le plugin.
-    usage: /codex [reload]
-    aliases: [shcodex, regions] # Tu peux garder ou enlever cet alias
+    description: Ouvre le menu du codex ou gère le plugin.
+    usage: /codex [reload | admin <joueur> <list|unlock|lock> [région]]
+    aliases:
+      - shcodex
+      - regions
 
 permissions:
   shcodex.use:
-    description: Permet d'utiliser la commande /codex pour ouvrir le menu.
+    description: Ouvrir le menu avec /codex.
     default: true
   shcodex.admin:
-    description: "Permet d'utiliser les commandes d'administration du Codex (ex: /codex reload)."
+    description: Les commandes d'administration du codex (/codex reload, /codex admin).
     default: op
-  shcodex.discover.*: # Permission globale pour découvrir toutes les régions
-    description: Permet de découvrir toutes les régions du Codex.
-    default: true # Ou op, ou false si tu veux gérer par région individuellement
+  shcodex.discover.*:
+    description: Découvrir toutes les régions du codex (shcodex.discover.<région> pour une seule).
+    default: true
   shcodex.teleportation.libre:
     description: Téléportation sur un joueur jamais refusée, même vers une zone pas encore découverte.
     default: op
